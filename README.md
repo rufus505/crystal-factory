@@ -42,3 +42,12 @@ npm run preview
 - Mouse click / touch: mine one crystal
 - Space: mine one crystal
 - Click the Auto Miner panel: purchase a facility when you have enough crystals
+
+## Phase 3 — Save System
+
+- Automatically load the latest game progress when the game starts
+- Save crystal resources and owned Auto Miners in browser local storage
+- Automatically save after manual mining and facility purchases
+- Run periodic auto-saves and save again when the page is closed
+- Show whether local saving is available
+- Saves are stored in the current browser on the current device
