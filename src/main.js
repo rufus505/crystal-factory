@@ -7,6 +7,7 @@ class GameScene extends Phaser.Scene {
     this.crystals = 0;
     this.autoMiners = 0;
     this.crystalDrills = 0;
+    this.currentCrystalStage = -1;
     this.pickaxeLevel = 0;
     this.minerUpgradeLevel = 0;
     this.lastPlayedAt = null;
@@ -81,10 +82,18 @@ class GameScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     this.createCrystalTexture();
-    const crystal = this.add.image(width / 2, 244, 'crystal')
+    this.evolutionText = this.add.text(width / 2, 151, '', {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      color: '#91a4bd',
+      letterSpacing: 1,
+    }).setOrigin(0.5);
+    const crystal = this.add.image(width / 2, 244, this.getCrystalTextureKey())
       .setOrigin(0.5)
       .setScale(0.82)
       .setInteractive({ useHandCursor: true });
+    this.crystalSprite = crystal;
+    this.updateCrystalEvolution();
 
     crystal.on('pointerdown', (pointer) => {
       this.collectCrystal(pointer);
@@ -143,6 +152,7 @@ class GameScene extends Phaser.Scene {
         if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
           this.stats.crystalsEarned += production;
+          this.updateCrystalEvolution();
           this.updateResourceDisplay();
           this.updateShopUI();
           this.saveGameState();
@@ -279,6 +289,7 @@ class GameScene extends Phaser.Scene {
     button.on('pointerdown', () => {
       this.crystals += this.offlineReward;
       this.stats.crystalsEarned += this.offlineReward;
+      this.updateCrystalEvolution();
       this.playSound('reward');
       this.isOfflineRewardPending = false;
       this.offlineElapsedSeconds = 0;
@@ -368,7 +379,7 @@ class GameScene extends Phaser.Scene {
   }
 
   createCrystalEffects() {
-    const crystal = this.children.list.find((item) => item.texture?.key === 'crystal');
+    const crystal = this.children.list.find((item) => item.texture?.key?.startsWith('crystal-'));
     if (!crystal) return;
     this.tweens.add({ targets: crystal, angle: 2, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: crystal, alpha: 0.82, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -385,9 +396,81 @@ class GameScene extends Phaser.Scene {
   }
 
   getStatistics() {
+    const stage = this.getCrystalStageInfo();
     return { ...this.stats, autoMiners: this.autoMiners, crystalDrills: this.crystalDrills,
       pickaxeLevel: this.pickaxeLevel, minerUpgradeLevel: this.minerUpgradeLevel,
+      crystalStageNameJa: stage.nameJa, crystalStageNameEn: stage.nameEn,
       production: this.getProductionPerSecond(), crystals: this.crystals };
+  }
+
+  getCrystalStages() {
+    return [
+      { key: 'blue', threshold: 0, nameJa: 'ブルー', nameEn: 'BLUE' },
+      { key: 'cyan', threshold: 100, nameJa: 'シアン', nameEn: 'CYAN' },
+      { key: 'purple', threshold: 500, nameJa: 'パープル', nameEn: 'PURPLE' },
+      { key: 'gold', threshold: 2000, nameJa: 'ゴールド', nameEn: 'GOLD' },
+      { key: 'crimson', threshold: 10000, nameJa: 'クリムゾン', nameEn: 'CRIMSON' },
+    ];
+  }
+
+  getCrystalStageInfo() {
+    const stages = this.getCrystalStages();
+    let current = stages[0];
+    for (const stage of stages) {
+      if (this.stats.crystalsEarned >= stage.threshold) current = stage;
+    }
+    return current;
+  }
+
+  getCrystalTextureKey() {
+    return `crystal-${this.getCrystalStageInfo().key}`;
+  }
+
+  updateCrystalEvolution() {
+    const stages = this.getCrystalStages();
+    const stage = this.getCrystalStageInfo();
+    const stageIndex = stages.findIndex((item) => item.key === stage.key);
+    const changed = this.currentCrystalStage !== -1 && this.currentCrystalStage !== stageIndex;
+    this.currentCrystalStage = stageIndex;
+
+    if (this.crystalSprite && this.crystalSprite.texture.key !== this.getCrystalTextureKey()) {
+      this.crystalSprite.setTexture(this.getCrystalTextureKey());
+    }
+
+    const ja = this.language === 'ja';
+    const nextStage = stages[stageIndex + 1];
+    const label = nextStage
+      ? (ja
+        ? `結晶進化 · ${stage.nameJa}  /  次: ${nextStage.threshold.toLocaleString()}`
+        : `CRYSTAL EVOLUTION · ${stage.nameEn}  /  NEXT: ${nextStage.threshold.toLocaleString()}`)
+      : (ja ? `結晶進化 · ${stage.nameJa}  /  MAX` : `CRYSTAL EVOLUTION · ${stage.nameEn}  /  MAX`);
+    this.evolutionText?.setText(label);
+
+    if (changed && this.crystalSprite) {
+      this.playSound('upgrade');
+      this.tweens.add({
+        targets: this.crystalSprite,
+        scaleX: 1.04,
+        scaleY: 1.04,
+        duration: 180,
+        yoyo: true,
+        ease: 'Back.easeOut',
+      });
+      for (let i = 0; i < 12; i += 1) {
+        const spark = this.add.circle(this.crystalSprite.x, this.crystalSprite.y, Phaser.Math.Between(2, 4), 0xe8f6ff).setDepth(6);
+        const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+        const distance = Phaser.Math.Between(36, 76);
+        this.tweens.add({
+          targets: spark,
+          x: this.crystalSprite.x + Math.cos(angle) * distance,
+          y: this.crystalSprite.y + Math.sin(angle) * distance,
+          alpha: 0,
+          scale: 0.2,
+          duration: 520,
+          onComplete: () => spark.destroy(),
+        });
+      }
+    }
   }
 
   updateShopUI() {
@@ -412,41 +495,48 @@ class GameScene extends Phaser.Scene {
     }
 
     this.productionText?.setText(this.language === 'ja' ? `生産量  +${production} 個 / 秒` : `TOTAL PRODUCTION  +${production} CRYSTALS / SEC`);
+    this.updateCrystalEvolution();
   }
 
   createCrystalTexture() {
-    const g = this.make.graphics({ x: 0, y: 0, add: false });
+    const palettes = {
+      blue:    { shadow: 0x183d62, main: 0x42b9df, light: 0x9beaff, facet1: 0x2d83bd, facet2: 0x236ba5, facet3: 0x15517f, facet4: 0x56c8e8, sparkle: 0xc4f5ff },
+      cyan:    { shadow: 0x07545d, main: 0x20d6cf, light: 0xb5fff8, facet1: 0x12aeb5, facet2: 0x087f91, facet3: 0x07586d, facet4: 0x55f0df, sparkle: 0xe0fffb },
+      purple:  { shadow: 0x39215f, main: 0x9866e8, light: 0xe0c5ff, facet1: 0x7543c4, facet2: 0x57319b, facet3: 0x39206e, facet4: 0xb58aff, sparkle: 0xf0e2ff },
+      gold:    { shadow: 0x684014, main: 0xf0b936, light: 0xffedaa, facet1: 0xd99520, facet2: 0xb66b16, facet3: 0x78420f, facet4: 0xffd45c, sparkle: 0xfff6d2 },
+      crimson: { shadow: 0x641f39, main: 0xe64d76, light: 0xffc0d0, facet1: 0xc52e5c, facet2: 0x9b214b, facet3: 0x64152f, facet4: 0xff7898, sparkle: 0xffe2ea },
+    };
 
-    g.fillStyle(0x183d62);
-    g.fillPoints([
-      { x: 64, y: 4 }, { x: 104, y: 35 }, { x: 119, y: 91 },
-      { x: 82, y: 151 }, { x: 42, y: 151 }, { x: 9, y: 91 },
-      { x: 24, y: 35 },
-    ], true);
-
-    g.fillStyle(0x42b9df);
-    g.fillPoints([
-      { x: 64, y: 12 }, { x: 96, y: 39 }, { x: 108, y: 87 },
-      { x: 78, y: 140 }, { x: 48, y: 140 }, { x: 20, y: 87 },
-      { x: 32, y: 39 },
-    ], true);
-
-    g.fillStyle(0x9beaff);
-    g.fillPoints([{ x: 64, y: 12 }, { x: 64, y: 82 }, { x: 32, y: 39 }], true);
-    g.fillStyle(0x2d83bd);
-    g.fillPoints([{ x: 64, y: 12 }, { x: 96, y: 39 }, { x: 64, y: 82 }], true);
-    g.fillStyle(0x236ba5);
-    g.fillPoints([{ x: 32, y: 39 }, { x: 64, y: 82 }, { x: 20, y: 87 }], true);
-    g.fillStyle(0x15517f);
-    g.fillPoints([{ x: 64, y: 82 }, { x: 108, y: 87 }, { x: 78, y: 140 }], true);
-    g.fillStyle(0x56c8e8);
-    g.fillPoints([{ x: 64, y: 82 }, { x: 78, y: 140 }, { x: 48, y: 140 }], true);
-    g.fillStyle(0xc4f5ff);
-    g.fillRect(42, 43, 7, 7);
-    g.fillRect(35, 57, 5, 5);
-
-    g.generateTexture('crystal', 128, 160);
-    g.destroy();
+    for (const [key, colors] of Object.entries(palettes)) {
+      const g = this.make.graphics({ x: 0, y: 0, add: false });
+      g.fillStyle(colors.shadow);
+      g.fillPoints([
+        { x: 64, y: 4 }, { x: 104, y: 35 }, { x: 119, y: 91 },
+        { x: 82, y: 151 }, { x: 42, y: 151 }, { x: 9, y: 91 },
+        { x: 24, y: 35 },
+      ], true);
+      g.fillStyle(colors.main);
+      g.fillPoints([
+        { x: 64, y: 12 }, { x: 96, y: 39 }, { x: 108, y: 87 },
+        { x: 78, y: 140 }, { x: 48, y: 140 }, { x: 20, y: 87 },
+        { x: 32, y: 39 },
+      ], true);
+      g.fillStyle(colors.light);
+      g.fillPoints([{ x: 64, y: 12 }, { x: 64, y: 82 }, { x: 32, y: 39 }], true);
+      g.fillStyle(colors.facet1);
+      g.fillPoints([{ x: 64, y: 12 }, { x: 96, y: 39 }, { x: 64, y: 82 }], true);
+      g.fillStyle(colors.facet2);
+      g.fillPoints([{ x: 32, y: 39 }, { x: 64, y: 82 }, { x: 20, y: 87 }], true);
+      g.fillStyle(colors.facet3);
+      g.fillPoints([{ x: 64, y: 82 }, { x: 108, y: 87 }, { x: 78, y: 140 }], true);
+      g.fillStyle(colors.facet4);
+      g.fillPoints([{ x: 64, y: 82 }, { x: 78, y: 140 }, { x: 48, y: 140 }], true);
+      g.fillStyle(colors.sparkle);
+      g.fillRect(42, 43, 7, 7);
+      g.fillRect(35, 57, 5, 5);
+      g.generateTexture(`crystal-${key}`, 128, 160);
+      g.destroy();
+    }
   }
 
   collectCrystal(pointer) {
@@ -454,6 +544,7 @@ class GameScene extends Phaser.Scene {
     this.crystals += amount;
     this.stats.manualMines += 1;
     this.stats.crystalsEarned += amount;
+    this.updateCrystalEvolution();
     this.playSound('mine');
     for (let i = 0; i < 7; i += 1) {
       const spark = this.add.circle(pointer.x, pointer.y, Phaser.Math.Between(2, 4), 0x8be8ff).setDepth(5);
@@ -537,6 +628,7 @@ function renderStatistics() {
   const rows = ja ? [
     ['手動採掘回数', data.manualMines],
     ['総獲得クリスタル', data.crystalsEarned.toLocaleString()],
+    ['結晶進化段階', data.crystalStageNameJa],
     ['施設購入数', data.facilitiesBought],
     ['アップグレード回数', data.upgradesBought],
     ['プレイ時間', `${Math.floor(data.playSeconds / 3600)}時間 ${Math.floor(data.playSeconds % 3600 / 60)}分`],
@@ -549,6 +641,7 @@ function renderStatistics() {
   ] : [
     ['Manual mines', data.manualMines],
     ['Total crystals earned', data.crystalsEarned.toLocaleString()],
+    ['Crystal evolution stage', data.crystalStageNameEn],
     ['Facilities purchased', data.facilitiesBought],
     ['Upgrades purchased', data.upgradesBought],
     ['Play time', `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`],
