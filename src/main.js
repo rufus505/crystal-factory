@@ -84,6 +84,7 @@ class GameScene extends Phaser.Scene {
         if (this.autoMiners > 0) {
           this.crystals += this.autoMiners;
           this.updateResourceDisplay();
+          this.updateFacilityUI();
         }
       },
     });
