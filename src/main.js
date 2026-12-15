@@ -455,10 +455,15 @@ class GameScene extends Phaser.Scene {
   }
 
   getCosts() {
+    // Keep early purchases accessible while gradually increasing long-term costs.
+    // The cap prevents exponential growth from overflowing at very high levels.
+    const safeCost = (base, growth, level) =>
+      Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, Math.floor(base * Math.pow(growth, level))));
+
     return {
-      autoMiner: Math.floor(10 * Math.pow(1.5, this.autoMiners)),
-      pickaxe: Math.floor(25 * Math.pow(2, this.pickaxeLevel)),
-      minerUpgrade: Math.floor(50 * Math.pow(2, this.minerUpgradeLevel)),
+      autoMiner: safeCost(12, 1.38, this.autoMiners),
+      pickaxe: safeCost(20, 1.75, this.pickaxeLevel),
+      minerUpgrade: safeCost(40, 1.65, this.minerUpgradeLevel),
     };
   }
 
@@ -651,9 +656,18 @@ class GameScene extends Phaser.Scene {
     const production = this.getProductionPerSecond();
     const ja = this.language === 'ja';
     const configs = {
-      autoMiner: { title: `${ja ? '自動採掘機' : 'AUTO MINER'} · ${costs.autoMiner}`, details: `${ja ? '所持' : 'OWNED'}: ${this.autoMiners}  /  +${1 + this.minerUpgradeLevel} ${ja ? '個/秒' : 'CRYSTALS / SEC'}` },
-      pickaxe: { title: `${ja ? 'ツルハシ強化' : 'PICKAXE UPGRADE'} · ${costs.pickaxe}`, details: `${ja ? 'クリック威力' : 'POWER'}: +${1 + this.pickaxeLevel} ${ja ? '個' : 'PER CLICK'}` },
-      minerUpgrade: { title: `${ja ? '採掘機強化' : 'AUTO MINER UPGRADE'} · ${costs.minerUpgrade}`, details: `${ja ? '自動採掘機1台あたり' : 'EACH AUTO MINER'}: +${1 + this.minerUpgradeLevel} ${ja ? '個/秒' : 'CRYSTALS / SEC'}` },
+      autoMiner: {
+        title: `${ja ? '自動採掘機' : 'AUTO MINER'} · `${costs.autoMiner.toLocaleString()}`,
+        details: `${ja ? '所持' : 'OWNED'}: `${this.autoMiners}  /  `${ja ? '購入後' : 'NEXT'}: +`${1 + this.minerUpgradeLevel} `${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
+      },
+      pickaxe: {
+        title: `${ja ? 'ツルハシ強化' : 'PICKAXE UPGRADE'} · `${costs.pickaxe.toLocaleString()}`,
+        details: `${ja ? 'クリック威力' : 'POWER'}: +`${1 + this.pickaxeLevel}  /  `${ja ? '次' : 'NEXT'}: +`${2 + this.pickaxeLevel} `${ja ? '個' : 'PER CLICK'}`,
+      },
+      minerUpgrade: {
+        title: `${ja ? '採掘機強化' : 'AUTO MINER UPGRADE'} · `${costs.minerUpgrade.toLocaleString()}`,
+        details: `${ja ? '1台あたり' : 'EACH MINER'}: +`${1 + this.minerUpgradeLevel} / `${ja ? '強化後' : 'AFTER'}: +`${2 + this.minerUpgradeLevel} `${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
+      },
     };
 
     for (const [type, config] of Object.entries(configs)) {
