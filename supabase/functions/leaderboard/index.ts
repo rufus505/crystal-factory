@@ -47,23 +47,25 @@ async function databaseRequest(path: string, init: RequestInit = {}) {
   return response;
 }
 
-function isUuid(value: unknown): value is string {
-  return typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-}
+const syncRateLimit = createFixedWindowRateLimiter({ limit: 30, windowMs: 60_000 });
+const leaderboardRateLimit = createFixedWindowRateLimiter({ limit: 60, windowMs: 60_000 });
 
-function validateName(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const name = value.trim();
-  return name.length >= 1 && name.length <= 20 ? name : null;
+function rateLimitResponse(retryAfterSeconds: number) {
+  return new Response(JSON.stringify({ error: "Too many requests. Please try again shortly." }), {
+    status: 429,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      "Retry-After": String(retryAfterSeconds),
+    },
+  });
 }
 
 async function syncPlayer(body: Record<string, unknown>) {
   const guestId = body.guestId;
-  const playerName = validateName(body.playerName);
+  const playerName = validatePlayerName(body.playerName);
   const totalCrystals = body.totalCrystals;
-  if (!isUuid(guestId) || !playerName ||
-      !Number.isSafeInteger(totalCrystals) || Number(totalCrystals) < 0) {
+  if (!isUuid(guestId) || !playerName || !validateScore(totalCrystals)) {
     return jsonResponse({ error: "Invalid player data." }, 400);
   }
 
@@ -177,13 +179,41 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: "Invalid API key." }, 401);
   }
 
+  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+    return jsonResponse({ error: "Content-Type must be application/json." }, 415);
+  }
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 8_192) return jsonResponse({ error: "Request body is too large." }, 413);
+
   try {
-    const body = await request.json();
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 8_192) {
+      return jsonResponse({ error: "Request body is too large." }, 413);
+    }
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body." }, 400);
+    }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return jsonResponse({ error: "Invalid request body." }, 400);
     }
-    if (body.action === "sync") return await syncPlayer(body);
-    if (body.action === "leaderboard") return await getLeaderboard(body);
+    if (body.action === "sync") {
+      if (isUuid(body.guestId)) {
+        const quota = syncRateLimit("sync:" + body.guestId);
+        if (!quota.allowed) return rateLimitResponse(quota.retryAfterSeconds);
+      }
+      return await syncPlayer(body);
+    }
+    if (body.action === "leaderboard") {
+      // Anonymous reads remain available; identified guests receive per-ID throttling.
+      if (isUuid(body.guestId)) {
+        const quota = leaderboardRateLimit("leaderboard:" + body.guestId);
+        if (!quota.allowed) return rateLimitResponse(quota.retryAfterSeconds);
+      }
+      return await getLeaderboard(body);
+    }
     return jsonResponse({ error: "Unknown action." }, 400);
   } catch (error) {
     console.error("Leaderboard request failed:", error);
