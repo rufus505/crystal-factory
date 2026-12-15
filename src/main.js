@@ -292,6 +292,7 @@ class GameScene extends Phaser.Scene {
 
   applySave(save) {
     const { fields } = save;
+    this.saveRevision = Number.isSafeInteger(save.revision) ? save.revision : 0;
     this.crystals = Math.floor(fields.crystals);
     // Legacy saves: convert each Crystal Drill into five Auto Miners.
     this.autoMiners = save.autoMiners;
@@ -442,8 +443,13 @@ class GameScene extends Phaser.Scene {
 
   updateSaveStatus() {
     if (!this.saveStatus) return;
-    this.saveStatus.setText(this.saveAvailable ? 'AUTO-SAVED LOCALLY' : 'SAVE UNAVAILABLE');
-    this.saveStatus.setColor(this.saveAvailable ? '#6f9aaf' : '#e7a16c');
+    const ja = this.language === 'ja';
+    this.saveStatus.setText(!this.saveAvailable
+      ? (ja ? 'セーブデータを読み込めません' : 'SAVE UNAVAILABLE')
+      : this.saveRecovered
+        ? (ja ? 'バックアップから復元しました' : 'RESTORED FROM BACKUP')
+        : (ja ? 'ローカルに自動保存' : 'AUTO-SAVED LOCALLY'));
+    this.saveStatus.setColor(this.saveAvailable ? (this.saveRecovered ? '#e7c16c' : '#6f9aaf') : '#e7a16c');
   }
 
   getCosts() {
