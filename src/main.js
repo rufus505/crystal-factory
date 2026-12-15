@@ -6,7 +6,6 @@ class GameScene extends Phaser.Scene {
     super('GameScene');
     this.crystals = 0;
     this.autoMiners = 0;
-    this.crystalDrills = 0;
     this.currentCrystalStage = -1;
     this.pickaxeLevel = 0;
     this.minerUpgradeLevel = 0;
@@ -166,9 +165,8 @@ class GameScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     this.createShopButton(260, 365, 'autoMiner', 250, 62);
-    this.createShopButton(540, 365, 'crystalDrill', 250, 62);
-    this.createShopButton(260, 438, 'pickaxe', 250, 62);
-    this.createShopButton(540, 438, 'minerUpgrade', 250, 62);
+    this.createShopButton(540, 365, 'pickaxe', 250, 62);
+    this.createShopButton(400, 438, 'minerUpgrade', 250, 62);
 
     this.saveStatus = this.add.text(width / 2, 488, 'AUTO-SAVED LOCALLY', {
       fontFamily: 'monospace',
@@ -228,12 +226,12 @@ class GameScene extends Phaser.Scene {
       if (!rawSave) return;
 
       const save = JSON.parse(rawSave);
-      if (![1, 2, 3, 4].includes(save?.version)) return;
+      if (![1, 2, 3, 4, 5].includes(save?.version)) return;
 
       const fields = {
         crystals: Number(save.crystals ?? 0),
         autoMiners: Number(save.autoMiners ?? 0),
-        crystalDrills: Number(save.crystalDrills ?? 0),
+        legacyCrystalDrills: Number(save.crystalDrills ?? 0),
         pickaxeLevel: Number(save.pickaxeLevel ?? 0),
         minerUpgradeLevel: Number(save.minerUpgradeLevel ?? 0),
       };
@@ -241,8 +239,8 @@ class GameScene extends Phaser.Scene {
       if (Object.values(fields).some((value) => !Number.isFinite(value) || value < 0)) return;
 
       this.crystals = Math.floor(fields.crystals);
-      this.autoMiners = Math.floor(fields.autoMiners);
-      this.crystalDrills = Math.floor(fields.crystalDrills);
+      // Legacy saves: convert each Crystal Drill into five Auto Miners.
+      this.autoMiners = Math.floor(fields.autoMiners + fields.legacyCrystalDrills * 5);
       this.pickaxeLevel = Math.floor(fields.pickaxeLevel);
       this.minerUpgradeLevel = Math.floor(fields.minerUpgradeLevel);
       if (save.stats && typeof save.stats === 'object') {
@@ -251,7 +249,7 @@ class GameScene extends Phaser.Scene {
 
       const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
       const savedProduction = Number(save.offlineProductionPerSecond ?? (
-        this.autoMiners * (1 + this.minerUpgradeLevel) + this.crystalDrills * 5
+        this.autoMiners * (1 + this.minerUpgradeLevel)
       ));
       if (Number.isFinite(savedAt) && savedAt > 0 &&
           Number.isFinite(savedProduction) && savedProduction >= 0) {
@@ -276,10 +274,9 @@ class GameScene extends Phaser.Scene {
         ? this.offlineProductionPerSecond
         : this.getProductionPerSecond();
       window.localStorage.setItem(this.saveKey, JSON.stringify({
-        version: 4,
+        version: 5,
         crystals: this.crystals,
         autoMiners: this.autoMiners,
-        crystalDrills: this.crystalDrills,
         pickaxeLevel: this.pickaxeLevel,
         minerUpgradeLevel: this.minerUpgradeLevel,
         lastPlayedAt: savedAt,
@@ -364,14 +361,13 @@ class GameScene extends Phaser.Scene {
   getCosts() {
     return {
       autoMiner: Math.floor(10 * Math.pow(1.5, this.autoMiners)),
-      crystalDrill: Math.floor(100 * Math.pow(1.6, this.crystalDrills)),
       pickaxe: Math.floor(25 * Math.pow(2, this.pickaxeLevel)),
       minerUpgrade: Math.floor(50 * Math.pow(2, this.minerUpgradeLevel)),
     };
   }
 
   getProductionPerSecond() {
-    return this.autoMiners * (1 + this.minerUpgradeLevel) + this.crystalDrills * 5;
+    return this.autoMiners * (1 + this.minerUpgradeLevel);
   }
 
   createShopButton(x, y, type, width, height) {
@@ -407,7 +403,6 @@ class GameScene extends Phaser.Scene {
 
     this.crystals -= cost;
     if (type === 'autoMiner') { this.autoMiners += 1; this.stats.facilitiesBought += 1; }
-    if (type === 'crystalDrill') { this.crystalDrills += 1; this.stats.facilitiesBought += 1; }
     if (type === 'pickaxe') { this.pickaxeLevel += 1; this.stats.upgradesBought += 1; }
     if (type === 'minerUpgrade') { this.minerUpgradeLevel += 1; this.stats.upgradesBought += 1; }
     this.playSound(type.includes('Upgrade') || type === 'pickaxe' ? 'upgrade' : 'buy');
@@ -479,7 +474,7 @@ class GameScene extends Phaser.Scene {
 
   getStatistics() {
     const stage = this.getCrystalStageInfo();
-    return { ...this.stats, autoMiners: this.autoMiners, crystalDrills: this.crystalDrills,
+    return { ...this.stats, autoMiners: this.autoMiners,
       pickaxeLevel: this.pickaxeLevel, minerUpgradeLevel: this.minerUpgradeLevel,
       crystalStageNameJa: stage.nameJa, crystalStageNameEn: stage.nameEn,
       production: this.getProductionPerSecond(), crystals: this.crystals };
@@ -560,10 +555,9 @@ class GameScene extends Phaser.Scene {
     const production = this.getProductionPerSecond();
     const ja = this.language === 'ja';
     const configs = {
-      autoMiner: { title: `${ja ? '自動採掘機' : 'AUTO MINER'} · ${costs.autoMiner}`, details: `${ja ? '所持' : 'OWNED'}: ${this.autoMiners}  /  +1 ${ja ? '個/秒' : 'BASE SEC'}` },
-      crystalDrill: { title: `${ja ? 'クリスタルドリル' : 'CRYSTAL DRILL'} · ${costs.crystalDrill}`, details: `${ja ? '所持' : 'OWNED'}: ${this.crystalDrills}  /  +5 ${ja ? '個/秒' : 'SEC'}` },
+      autoMiner: { title: `${ja ? '自動採掘機' : 'AUTO MINER'} · ${costs.autoMiner}`, details: `${ja ? '所持' : 'OWNED'}: ${this.autoMiners}  /  +${1 + this.minerUpgradeLevel} ${ja ? '個/秒' : 'CRYSTALS / SEC'}` },
       pickaxe: { title: `${ja ? 'ツルハシ強化' : 'PICKAXE UPGRADE'} · ${costs.pickaxe}`, details: `${ja ? 'クリック威力' : 'POWER'}: +${1 + this.pickaxeLevel} ${ja ? '個' : 'PER CLICK'}` },
-      minerUpgrade: { title: `${ja ? '採掘機強化' : 'MINER UPGRADE'} · ${costs.minerUpgrade}`, details: `${ja ? '自動採掘機1台あたり' : 'AUTO MINER'}: +${1 + this.minerUpgradeLevel} ${ja ? '個/秒' : 'EACH / SEC'}` },
+      minerUpgrade: { title: `${ja ? '採掘機強化' : 'AUTO MINER UPGRADE'} · ${costs.minerUpgrade}`, details: `${ja ? '自動採掘機1台あたり' : 'EACH AUTO MINER'}: +${1 + this.minerUpgradeLevel} ${ja ? '個/秒' : 'CRYSTALS / SEC'}` },
     };
 
     for (const [type, config] of Object.entries(configs)) {
@@ -769,7 +763,6 @@ function renderStatistics() {
     ['アップグレード回数', data.upgradesBought],
     ['プレイ時間', `${Math.floor(data.playSeconds / 3600)}時間 ${Math.floor(data.playSeconds % 3600 / 60)}分`],
     ['自動採掘機', data.autoMiners],
-    ['クリスタルドリル', data.crystalDrills],
     ['ツルハシ強化レベル', data.pickaxeLevel],
     ['採掘機強化レベル', data.minerUpgradeLevel],
     ['毎秒生産量', `${data.production} 個 / 秒`],
@@ -782,7 +775,6 @@ function renderStatistics() {
     ['Upgrades purchased', data.upgradesBought],
     ['Play time', `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`],
     ['Auto Miners', data.autoMiners],
-    ['Crystal Drills', data.crystalDrills],
     ['Pickaxe level', data.pickaxeLevel],
     ['Miner upgrade level', data.minerUpgradeLevel],
     ['Production per second', data.production],
