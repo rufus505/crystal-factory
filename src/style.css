@@ -235,3 +235,7 @@ footer span { padding: 0 8px; color: #3b82b8; }
 .announcement-tag.important { border-color:#98723c; color:#f1ce8c; }
 .announcement-empty { padding:24px 10px; color:#9bb8d9; text-align:center; font-size:12px; }
 @media(max-width:480px) { .announcements-actions button { flex:1; } }
+
+.announcement-read { margin-top:10px; border:1px solid #3b82b8; border-radius:4px; padding:6px 9px; background:#152b43; color:#ccecff; font:10px monospace; cursor:pointer; }
+.announcement-read:hover { background:#204d70; }
+.announcement-unread[hidden] { display:none; }
