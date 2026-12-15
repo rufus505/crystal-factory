@@ -156,6 +156,7 @@ class GameScene extends Phaser.Scene {
     this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.stats.playSeconds += 1; } });
     this.refreshLanguage();
     this.createCrystalEffects();
+    this.game.events.emit('crystal-factory-scene-ready', this);
     if (this.offlineElapsedSeconds > 0) this.showOfflineReward();
   }
 
@@ -499,7 +500,8 @@ const game = new Phaser.Game({
   scene: [GameScene],
 });
 
-const scene = game.scene.getScene('GameScene');
+let activeScene = null;
+
 const languageButton = document.querySelector('#language-toggle');
 const soundButton = document.querySelector('#sound-toggle');
 const statsButton = document.querySelector('#stats-toggle');
@@ -507,54 +509,115 @@ const statsPanel = document.querySelector('#stats-panel');
 const statsContent = document.querySelector('#stats-content');
 const closeStats = document.querySelector('#stats-close');
 
+function getPreferredLanguage() {
+  return localStorage.getItem('crystal-factory-language') === 'en' ? 'en' : 'ja';
+}
+
 function updateToolbarLabels() {
-  const ja = scene.language === 'ja';
+  const ja = getPreferredLanguage() === 'ja';
+  const soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
   languageButton.textContent = ja ? 'Language: 日本語' : 'Language: English';
-  soundButton.textContent = scene.soundEnabled ? (ja ? '効果音: ON' : 'Sound: ON') : (ja ? '効果音: OFF' : 'Sound: OFF');
+  soundButton.textContent = soundEnabled ? (ja ? '効果音: ON' : 'Sound: ON') : (ja ? '効果音: OFF' : 'Sound: OFF');
   statsButton.textContent = ja ? '統計' : 'Statistics';
-  document.documentElement.lang = scene.language;
+  document.documentElement.lang = ja ? 'ja' : 'en';
   document.querySelector('.game-hint').textContent = ja
     ? '結晶をクリックして資源を集め、施設を拡張しよう'
     : 'Click crystals, collect resources, and expand your factory.';
-  document.querySelector('footer').textContent = ja ? 'PHASE 06 · GAME POLISH' : 'PHASE 06 · GAME POLISH';
+  document.querySelector('footer').textContent = 'PHASE 06 · GAME POLISH';
+  document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
 }
 
-languageButton.addEventListener('click', () => {
-  scene.language = scene.language === 'ja' ? 'en' : 'ja';
-  localStorage.setItem('crystal-factory-language', scene.language);
-  scene.refreshLanguage();
-  updateToolbarLabels();
-});
-soundButton.addEventListener('click', () => {
-  scene.soundEnabled = !scene.soundEnabled;
-  localStorage.setItem('crystal-factory-sound', scene.soundEnabled ? 'on' : 'off');
-  updateToolbarLabels();
-  if (scene.soundEnabled) scene.playSound('mine');
-});
-statsButton.addEventListener('click', () => {
-  const data = scene.getStatistics();
-  const ja = scene.language === 'ja';
+function renderStatistics() {
+  if (!activeScene || !activeScene.sys.isActive()) return;
+  const data = activeScene.getStatistics();
+  const ja = getPreferredLanguage() === 'ja';
   const rows = ja ? [
-    ['手動採掘回数', data.manualMines], ['総獲得クリスタル', data.crystalsEarned.toLocaleString()],
-    ['施設購入数', data.facilitiesBought], ['アップグレード回数', data.upgradesBought],
-    ['プレイ時間', `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`],
-    ['自動採掘機', data.autoMiners], ['クリスタルドリル', data.crystalDrills],
-    ['ツルハシ強化レベル', data.pickaxeLevel], ['採掘機強化レベル', data.minerUpgradeLevel],
-    ['毎秒生産量', `${data.production} / sec`], ['現在の所持数', data.crystals.toLocaleString()],
+    ['手動採掘回数', data.manualMines],
+    ['総獲得クリスタル', data.crystalsEarned.toLocaleString()],
+    ['施設購入数', data.facilitiesBought],
+    ['アップグレード回数', data.upgradesBought],
+    ['プレイ時間', `${Math.floor(data.playSeconds / 3600)}時間 ${Math.floor(data.playSeconds % 3600 / 60)}分`],
+    ['自動採掘機', data.autoMiners],
+    ['クリスタルドリル', data.crystalDrills],
+    ['ツルハシ強化レベル', data.pickaxeLevel],
+    ['採掘機強化レベル', data.minerUpgradeLevel],
+    ['毎秒生産量', `${data.production} 個 / 秒`],
+    ['現在の所持数', data.crystals.toLocaleString()],
   ] : [
-    ['Manual mines', data.manualMines], ['Total crystals earned', data.crystalsEarned.toLocaleString()],
-    ['Facilities purchased', data.facilitiesBought], ['Upgrades purchased', data.upgradesBought],
+    ['Manual mines', data.manualMines],
+    ['Total crystals earned', data.crystalsEarned.toLocaleString()],
+    ['Facilities purchased', data.facilitiesBought],
+    ['Upgrades purchased', data.upgradesBought],
     ['Play time', `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`],
-    ['Auto Miners', data.autoMiners], ['Crystal Drills', data.crystalDrills],
-    ['Pickaxe level', data.pickaxeLevel], ['Miner upgrade level', data.minerUpgradeLevel],
-    ['Production per second', data.production], ['Current crystals', data.crystals.toLocaleString()],
+    ['Auto Miners', data.autoMiners],
+    ['Crystal Drills', data.crystalDrills],
+    ['Pickaxe level', data.pickaxeLevel],
+    ['Miner upgrade level', data.minerUpgradeLevel],
+    ['Production per second', data.production],
+    ['Current crystals', data.crystals.toLocaleString()],
   ];
-  statsContent.innerHTML = rows.map(([label, value]) => `<div class="stat-row"><span>${label}</span><strong>${value}</strong></div>`).join('');
-  document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
-  statsPanel.hidden = false;
+
+  statsContent.replaceChildren();
+  for (const [label, value] of rows) {
+    const row = document.createElement('div');
+    row.className = 'stat-row';
+    const name = document.createElement('span');
+    name.textContent = label;
+    const amount = document.createElement('strong');
+    amount.textContent = String(value);
+    row.append(name, amount);
+    statsContent.append(row);
+  }
+}
+
+game.events.on('crystal-factory-scene-ready', (scene) => {
+  activeScene = scene;
+  activeScene.language = getPreferredLanguage();
+  activeScene.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
+  activeScene.refreshLanguage();
+  updateToolbarLabels();
 });
-closeStats.addEventListener('click', () => { statsPanel.hidden = true; });
-statsPanel.addEventListener('click', (event) => { if (event.target === statsPanel) statsPanel.hidden = true; });
+
+languageButton.addEventListener('click', () => {
+  const nextLanguage = getPreferredLanguage() === 'ja' ? 'en' : 'ja';
+  localStorage.setItem('crystal-factory-language', nextLanguage);
+  if (activeScene?.sys.isActive()) {
+    activeScene.language = nextLanguage;
+    activeScene.refreshLanguage();
+  }
+  updateToolbarLabels();
+  if (!statsPanel.hidden) renderStatistics();
+});
+
+soundButton.addEventListener('click', () => {
+  const enabled = localStorage.getItem('crystal-factory-sound') === 'off';
+  localStorage.setItem('crystal-factory-sound', enabled ? 'on' : 'off');
+  if (activeScene?.sys.isActive()) {
+    activeScene.soundEnabled = enabled;
+    if (enabled) activeScene.playSound('mine');
+  }
+  updateToolbarLabels();
+});
+
+statsButton.addEventListener('click', () => {
+  renderStatistics();
+  statsPanel.hidden = false;
+  statsPanel.setAttribute('aria-hidden', 'false');
+});
+
+function hideStatistics() {
+  statsPanel.hidden = true;
+  statsPanel.setAttribute('aria-hidden', 'true');
+}
+
+closeStats.addEventListener('click', hideStatistics);
+statsPanel.addEventListener('click', (event) => {
+  if (event.target === statsPanel) hideStatistics();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !statsPanel.hidden) hideStatistics();
+});
+
 updateToolbarLabels();
 
 window.addEventListener('beforeunload', () => {
