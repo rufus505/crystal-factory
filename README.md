@@ -37,17 +37,24 @@ npm run preview
 - Buy additional Auto Miners; each purchase increases the next price
 - View the owned facility count and production rate
 
-## Controls
-
-- Mouse click / touch: mine one crystal
-- Space: mine one crystal
-- Click the Auto Miner panel: purchase a facility when you have enough crystals
-
 ## Phase 3 — Save System
 
 - Automatically load the latest game progress when the game starts
 - Save crystal resources and owned Auto Miners in browser local storage
-- Automatically save after manual mining and facility purchases
+- Automatically save after mining, purchases, and passive production
 - Run periodic auto-saves and save again when the page is closed
-- Show whether local saving is available
 - Saves are stored in the current browser on the current device
+
+## Phase 4 — Facilities and Upgrades
+
+- Purchase Crystal Drills; each drill produces 5 crystals per second
+- Upgrade the pickaxe to gain more crystals per manual click
+- Upgrade Auto Miners to increase each miner's production by 1 crystal per second
+- Purchase costs increase with each facility or upgrade level
+- Save all Phase 4 progress and remain compatible with Phase 3 saves
+
+## Controls
+
+- Mouse click / touch: mine crystals
+- Space: mine crystals
+- Click a shop panel: purchase a facility or upgrade when you have enough crystals
