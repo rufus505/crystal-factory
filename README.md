@@ -1,89 +1,229 @@
 # CRYSTAL FACTORY
 
-A small pixel-art clicker game built with Phaser 3.
+A pixel-art incremental clicker game built with **Phaser 3**, **JavaScript**, and **Vite**.
 
-## Requirements
+Collect crystals, automate production, upgrade your equipment, and watch your crystal evolve as your factory grows.
+
+<p align="center">
+  <a href="https://crystal-factory.vercel.app/"><strong>▶ Play CRYSTAL FACTORY</strong></a>
+  ·
+  <a href="https://github.com/rufus505/crystal-factory"><strong>Source Code</strong></a>
+</p>
+
+## Overview
+
+**CRYSTAL FACTORY** is a browser-based incremental game. Start by mining crystals manually, then invest your resources in automated facilities and upgrades. Your progress is saved locally, and your factory can continue producing crystals while you are away.
+
+## Features
+
+- **Manual mining** — Click or tap the crystal, or press `Space`, to collect resources.
+- **Automated production** — Purchase Auto Miners and Crystal Drills to generate crystals over time.
+- **Facilities and upgrades** — Expand production and improve the amount gained from each click.
+- **Save system** — Automatically save and restore progress using the browser's local storage.
+- **Offline rewards** — Receive production accumulated while away, based on the saved production rate. Offline rewards are capped at 24 hours and must be collected.
+- **Sound and visual effects** — Optional synthesized sound effects, crystal animation, and mining particles.
+- **Statistics** — Review mining, production, purchase, upgrade, and play-time statistics.
+- **Japanese / English** — Switch languages; the selected language is remembered.
+- **Crystal evolution** — The crystal changes appearance as lifetime crystals earned reach new milestones.
+
+## Crystal Evolution
+
+The crystal evolves according to **total crystals earned over the lifetime of the save**, not the current balance. Spending crystals therefore never reverses evolution.
+
+| Stage | Lifetime crystals earned |
+| --- | ---: |
+| Blue | 0 |
+| Cyan | 100 |
+| Purple | 500 |
+| Gold | 2,000 |
+| Crimson | 10,000 |
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Mouse click / touch | Mine crystals |
+| `Space` | Mine crystals |
+| Click a shop item | Purchase a facility or upgrade |
+| Language button | Switch between Japanese and English |
+| Sound button | Toggle sound effects |
+| Statistics button | Open the statistics panel |
+| `Esc` | Close the statistics panel |
+
+## Technology Stack
+
+- **Phaser 3** — 2D game framework
+- **JavaScript (ES modules)** — Game logic
+- **Vite** — Development server and production build
+- **HTML / CSS** — Page structure and interface
+- **Web Audio API** — Synthesized sound effects
+- **localStorage** — Local save data and preferences
+
+## Run Locally
+
+### Requirements
 
 - Node.js 20.19+ or 22.12+
 - npm
 
-## Getting started
+### Install dependencies
 
 ```bash
 npm install
+```
+
+### Start the development server
+
+```bash
 npm run dev
 ```
 
 Open the local URL printed by Vite.
 
-## Build
+### Create a production build
 
 ```bash
 npm run build
+```
+
+### Preview the production build
+
+```bash
 npm run preview
 ```
 
-## Phase 1 — Game Basics
+## Save Data and Privacy
 
-- Phaser 3 and Vite setup
-- Display the game screen and a pixel-style crystal
-- Click or tap the crystal to gain one crystal resource
-- Press Space to mine
+Game progress and preferences are stored in the browser's `localStorage` on the device being used. The game does not currently use an account-based save system or cloud synchronization. Clearing the browser's site data or switching browsers/devices may remove or separate saved progress.
 
-## Phase 2 — Auto Mining
+## Development Status
 
-- Purchase Auto Miners with collected crystals
-- Each Auto Miner produces one crystal per second
-- Buy additional Auto Miners; each purchase increases the next price
-- View the owned facility count and production rate
+The initial seven development phases are complete:
 
-## Phase 3 — Save System
+1. Game basics
+2. Automatic mining
+3. Save and load
+4. Facilities and upgrades
+5. Offline progress
+6. Sound, animation, statistics, and localization
+7. Crystal evolution
 
-- Automatically load the latest game progress when the game starts
-- Save crystal resources and owned Auto Miners in browser local storage
-- Automatically save after mining, purchases, and passive production
-- Run periodic auto-saves and save again when the page is closed
-- Saves are stored in the current browser on the current device
+The game is playable in the browser. Future improvements may expand the factory systems, progression, and overall game experience.
 
-## Phase 4 — Facilities and Upgrades
+## Links
 
-- Purchase Crystal Drills; each drill produces 5 crystals per second
-- Upgrade the pickaxe to gain more crystals per manual click
-- Upgrade Auto Miners to increase each miner's production by 1 crystal per second
-- Purchase costs increase with each facility or upgrade level
-- Save all Phase 4 progress and remain compatible with Phase 3 saves
+- **Play:** https://crystal-factory.vercel.app/
+- **Repository:** https://github.com/rufus505/crystal-factory
 
-## Controls
+---
 
-- Mouse click / touch: mine crystals
-- Space: mine crystals
-- Click a shop panel: purchase a facility or upgrade when you have enough crystals
+# CRYSTAL FACTORY（日本語）
 
-## Phase 5 — Offline Progress
+Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッカーゲームです。
 
-- Record the last saved play time and the factory's production rate
-- Calculate offline time when the game is reopened
-- Grant offline crystals using the production rate saved when the player last played
-- Cap offline rewards at 24 hours
-- Show a reward screen and grant crystals only when the player collects them
-- Keep Phase 3 and Phase 4 save data compatible
+クリスタルを採掘し、施設を増設して生産を自動化しながら、工場を発展させていきます。
 
+## ゲーム概要
 
-## Phase 6 — Game Polish
+最初はクリスタルをクリックして手動で採掘します。集めたクリスタルを使って自動採掘機やクリスタルドリルを購入し、生産力を高めていきます。プレイデータはブラウザ内に保存され、離れている間にも一定時間分の報酬を獲得できます。
 
-- Add synthesized sound effects for mining, purchases, upgrades, and offline reward collection
-- Add crystal idle motion, click feedback, and particle effects
-- Track gameplay statistics, including manual mines, crystals earned, purchases, upgrades, and play time
-- Open a statistics panel from the game toolbar
-- Switch between Japanese and English; remember the selected language
-- Toggle sound effects on or off; remember the setting
-- Upgrade the save format while keeping Phase 1–5 saves compatible
+## 主な機能
 
+- **手動採掘** — クリスタルをクリック・タップ、または `Space` キーで採掘
+- **自動生産** — 自動採掘機とクリスタルドリルによる資源生産
+- **施設・アップグレード** — 生産施設の購入や採掘能力の強化
+- **自動セーブ** — ブラウザのLocal Storageに進行状況を保存
+- **オフライン報酬** — 最後に保存された生産量をもとに、最大24時間分の報酬を計算
+- **サウンド・アニメーション** — 効果音の切り替え、結晶のアニメーション、採掘エフェクト
+- **統計画面** — 採掘回数、獲得数、購入数、プレイ時間などを確認
+- **日本語・英語対応** — 表示言語を切り替え、設定を保存
+- **クリスタル進化** — 累計獲得数に応じてクリスタルの色と外観が変化
 
-## Phase 7 — Crystal Evolution
+## クリスタルの進化
 
-- Evolve the crystal's color based on lifetime crystals earned, even after resources are spent
-- Progress through Blue (0), Cyan (100), Purple (500), Gold (2,000), and Crimson (10,000)
-- Play a short visual and sound effect when a new evolution stage is reached
-- Display the current stage and next milestone in Japanese or English
-- Include the current evolution stage in the statistics panel
+進化条件は現在の所持数ではなく、セーブデータ内の**累計獲得クリスタル数**です。クリスタルを消費しても進化段階は戻りません。
+
+| 段階 | 累計獲得数 |
+| --- | ---: |
+| Blue | 0 |
+| Cyan | 100 |
+| Purple | 500 |
+| Gold | 2,000 |
+| Crimson | 10,000 |
+
+## 操作方法
+
+| 操作 | 内容 |
+| --- | --- |
+| マウスクリック / タップ | クリスタルを採掘 |
+| `Space` キー | クリスタルを採掘 |
+| ショップ項目をクリック | 施設・アップグレードを購入 |
+| Languageボタン | 日本語・英語を切り替え |
+| Soundボタン | 効果音のON/OFF |
+| Statisticsボタン | 統計画面を開く |
+| `Esc` キー | 統計画面を閉じる |
+
+## 使用技術
+
+- **Phaser 3** — 2Dゲームフレームワーク
+- **JavaScript（ES Modules）** — ゲームロジック
+- **Vite** — 開発サーバー・ビルド
+- **HTML / CSS** — ページ構造・UI
+- **Web Audio API** — 効果音の生成
+- **localStorage** — セーブデータ・設定の保存
+
+## ローカルでの起動方法
+
+### 必要な環境
+
+- Node.js 20.19+ または 22.12+
+- npm
+
+### 依存関係をインストール
+
+```bash
+npm install
+```
+
+### 開発サーバーを起動
+
+```bash
+npm run dev
+```
+
+Viteが表示するローカルURLをブラウザで開いてください。
+
+### 本番用ビルド
+
+```bash
+npm run build
+```
+
+### ビルド結果のプレビュー
+
+```bash
+npm run preview
+```
+
+## セーブデータについて
+
+ゲームの進行状況と設定は、利用中の端末・ブラウザの `localStorage` に保存されます。現在、アカウント制のセーブやクラウド同期には対応していません。ブラウザのサイトデータを削除した場合や、別の端末・ブラウザを使用した場合は、セーブデータが引き継がれないことがあります。
+
+## 開発状況
+
+初期開発の7つのPhaseを完了しています。
+
+1. ゲームの基本機能
+2. 自動採掘
+3. セーブ・ロード
+4. 施設・アップグレード
+5. オフライン報酬
+6. 効果音・アニメーション・統計・多言語対応
+7. クリスタルの進化
+
+現在はブラウザ上でプレイできます。今後は工場システムや成長要素、ゲーム体験の拡張を検討しています。
+
+## Links
+
+- **プレイ:** https://crystal-factory.vercel.app/
+- **GitHub:** https://github.com/rufus505/crystal-factory
