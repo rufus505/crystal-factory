@@ -21,29 +21,79 @@ class GameScene extends Phaser.Scene {
     this.language = localStorage.getItem('crystal-factory-language') || 'ja';
     this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
     this.audioContext = null;
+    this.audioMasterGain = null;
+    this.activeSoundVoices = new Set();
+    this.maxConcurrentSounds = 4;
+    this.lastMineSoundAt = 0;
+    this.mineSoundInterval = 75;
   }
 
   playSound(kind = 'mine') {
     if (!this.soundEnabled) return;
+
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
+
+      // Reuse one AudioContext and one master gain node for the entire scene.
       this.audioContext ??= new AudioContextClass();
-      if (this.audioContext.state === 'suspended') this.audioContext.resume();
+      if (!this.audioMasterGain) {
+        this.audioMasterGain = this.audioContext.createGain();
+        this.audioMasterGain.gain.value = 0.8;
+        this.audioMasterGain.connect(this.audioContext.destination);
+      }
+
+      if (this.audioContext.state === 'closed') return;
+      if (this.audioContext.state === 'suspended') {
+        this.audioContext.resume().catch(() => {
+          // Audio is optional; a resume failure must never interrupt gameplay.
+        });
+      }
+
       const now = this.audioContext.currentTime;
+
+      // Throttle only repetitive mining sounds; important UI/reward sounds remain responsive.
+      if (kind === 'mine') {
+        const wallNow = performance.now();
+        if (wallNow - this.lastMineSoundAt < this.mineSoundInterval) return;
+        this.lastMineSoundAt = wallNow;
+      }
+
+      // Keep a hard cap on simultaneous voices. Recycle the oldest voice if necessary.
+      if (this.activeSoundVoices.size >= this.maxConcurrentSounds) {
+        const oldestVoice = this.activeSoundVoices.values().next().value;
+        if (oldestVoice) {
+          try { oldestVoice.oscillator.stop(); } catch (error) { /* Already stopped. */ }
+        }
+      }
+
       const oscillator = this.audioContext.createOscillator();
       const gain = this.audioContext.createGain();
       const tones = { mine: [620, 920], buy: [420, 760], reward: [520, 1040], upgrade: [360, 880] };
       const [start, end] = tones[kind] || tones.mine;
+      const voice = { oscillator, gain };
+      this.activeSoundVoices.add(voice);
+
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(start, now);
       oscillator.frequency.exponentialRampToValueAtTime(end, now + 0.09);
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(0.07, now + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-      oscillator.connect(gain); gain.connect(this.audioContext.destination);
-      oscillator.start(now); oscillator.stop(now + 0.17);
-    } catch (error) { /* Audio is optional; gameplay must continue. */ }
+      oscillator.connect(gain);
+      gain.connect(this.audioMasterGain);
+
+      oscillator.onended = () => {
+        this.activeSoundVoices.delete(voice);
+        try { oscillator.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
+        try { gain.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
+      };
+
+      oscillator.start(now);
+      oscillator.stop(now + 0.17);
+    } catch (error) {
+      // Sound failures are non-fatal and must not affect crystal collection or gameplay.
+    }
   }
 
   create() {
