@@ -18,6 +18,7 @@
         <button id="sound-toggle" type="button">効果音: ON</button>
         <button id="stats-toggle" type="button">統計</button>
         <button id="badges-toggle" type="button">バッジ</button>
+        <button id="announcements-toggle" class="announcement-toggle" type="button" aria-label="公式通知"><span id="announcements-label">公式通知</span><span id="announcements-unread" class="announcement-unread" hidden>0</span></button>
         <button id="leaderboard-toggle" type="button">ランキング</button>
       </nav>
       <section class="game-shell" aria-label="Crystal Factory game">
@@ -53,7 +54,15 @@
           <div id="leaderboard-content" class="leaderboard-content"></div>
         </div>
       </section>
-      <footer>PHASE 09 <span>·</span> ONLINE LEADERBOARD</footer>
+      <section id="announcements-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="announcements-title">
+        <div class="stats-card announcements-card">
+          <div class="stats-heading"><div><h2 id="announcements-title">公式からのお知らせ</h2><p id="announcements-description" class="announcements-description">CRYSTAL FACTORY OFFICIAL</p></div><button id="announcements-close" type="button" aria-label="閉じる">×</button></div>
+          <div class="announcements-actions"><button id="announcements-mark-all" type="button">すべて既読にする</button><button id="announcements-refresh" type="button">更新</button></div>
+          <p id="announcements-status" class="leaderboard-status" aria-live="polite"></p>
+          <div id="announcements-content" class="announcements-content"></div>
+        </div>
+      </section>
+      <footer>PHASE 11 <span>·</span> OFFICIAL ANNOUNCEMENTS</footer>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>

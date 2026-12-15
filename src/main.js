@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import './style.css';
 import { createLeaderboardClient } from './leaderboard.js';
+import { createAnnouncementsClient } from './announcements.js';
 
 let leaderboardClient = null;
 let worldChampionStatus = null;
+const announcementsClient = createAnnouncementsClient();
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -860,6 +862,7 @@ function updateToolbarLabels() {
   soundButton.textContent = soundEnabled ? (ja ? '効果音: ON' : 'Sound: ON') : (ja ? '効果音: OFF' : 'Sound: OFF');
   statsButton.textContent = ja ? '統計' : 'Statistics';
   badgesButton.textContent = ja ? 'バッジ' : 'Badges';
+  announcementsClient.refreshLanguage();
   document.documentElement.lang = ja ? 'ja' : 'en';
   document.querySelector('.game-hint').textContent = ja
     ? '結晶をクリックして資源を集め、施設を拡張しよう'
