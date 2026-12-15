@@ -617,7 +617,7 @@ function updateToolbarLabels() {
   document.querySelector('.game-hint').textContent = ja
     ? '結晶をクリックして資源を集め、施設を拡張しよう'
     : 'Click crystals, collect resources, and expand your factory.';
-  document.querySelector('footer').textContent = 'PHASE 06 · GAME POLISH';
+  document.querySelector('footer').textContent = 'PHASE 07 · CRYSTAL EVOLUTION';
   document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
 }
 
