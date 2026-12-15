@@ -17,6 +17,7 @@
         <button id="language-toggle" type="button">Language: 日本語</button>
         <button id="sound-toggle" type="button">効果音: ON</button>
         <button id="stats-toggle" type="button">統計</button>
+        <button id="badges-toggle" type="button">バッジ</button>
       </nav>
       <section class="game-shell" aria-label="Crystal Factory game">
         <div id="game-root"></div>
@@ -28,7 +29,13 @@
           <div id="stats-content" class="stats-content"></div>
         </div>
       </section>
-      <footer>PHASE 07 <span>·</span> CRYSTAL EVOLUTION</footer>
+      <section id="badges-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="badges-title">
+        <div class="stats-card badges-card">
+          <div class="stats-heading"><div><h2 id="badges-title">バッジコレクション</h2><p id="badges-count" class="badges-count"></p></div><button id="badges-close" type="button" aria-label="Close">×</button></div>
+          <div id="badges-content" class="badges-content"></div>
+        </div>
+      </section>
+      <footer>PHASE 08 <span>·</span> ACHIEVEMENTS</footer>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>
