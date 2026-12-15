@@ -99,7 +99,7 @@ Game progress and preferences are stored in the browser's `localStorage` on the 
 
 ## Development Status
 
-The initial seven development phases are complete:
+The initial eight development phases are complete:
 
 1. Game basics
 2. Automatic mining
@@ -214,7 +214,7 @@ npm run preview
 
 ## 開発状況
 
-初期開発の7つのPhaseを完了しています。
+初期開発の8つのPhaseを完了しています。
 
 1. ゲームの基本機能
 2. 自動採掘
