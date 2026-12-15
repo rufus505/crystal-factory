@@ -78,3 +78,12 @@ npm run preview
 - Switch between Japanese and English; remember the selected language
 - Toggle sound effects on or off; remember the setting
 - Upgrade the save format while keeping Phase 1–5 saves compatible
+
+
+## Phase 7 — Crystal Evolution
+
+- Evolve the crystal's color based on lifetime crystals earned, even after resources are spent
+- Progress through Blue (0), Cyan (100), Purple (500), Gold (2,000), and Crimson (10,000)
+- Play a short visual and sound effect when a new evolution stage is reached
+- Display the current stage and next milestone in Japanese or English
+- Include the current evolution stage in the statistics panel
