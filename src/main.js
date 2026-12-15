@@ -13,6 +13,7 @@ class GameScene extends Phaser.Scene {
     this.offlineProductionPerSecond = 0;
     this.offlineElapsedSeconds = 0;
     this.offlineReward = 0;
+    this.pendingOfflineSavedAt = null;
     this.saveKey = 'crystal-factory-save-v1';
     this.saveAvailable = true;
   }
@@ -160,6 +161,7 @@ class GameScene extends Phaser.Scene {
         const elapsed = Math.max(0, Math.floor((Date.now() - savedAt) / 1000));
         this.offlineElapsedSeconds = Math.min(elapsed, 24 * 60 * 60);
         this.offlineProductionPerSecond = savedProduction;
+        this.pendingOfflineSavedAt = savedAt;
         this.offlineReward = Math.floor(this.offlineElapsedSeconds * savedProduction);
         this.isOfflineRewardPending = this.offlineElapsedSeconds > 0;
       }
@@ -170,6 +172,12 @@ class GameScene extends Phaser.Scene {
 
   saveGameState() {
     try {
+      const savedAt = this.isOfflineRewardPending && this.pendingOfflineSavedAt
+        ? this.pendingOfflineSavedAt
+        : Date.now();
+      const savedProduction = this.isOfflineRewardPending
+        ? this.offlineProductionPerSecond
+        : this.getProductionPerSecond();
       window.localStorage.setItem(this.saveKey, JSON.stringify({
         version: 3,
         crystals: this.crystals,
@@ -177,9 +185,9 @@ class GameScene extends Phaser.Scene {
         crystalDrills: this.crystalDrills,
         pickaxeLevel: this.pickaxeLevel,
         minerUpgradeLevel: this.minerUpgradeLevel,
-        lastPlayedAt: Date.now(),
-        offlineProductionPerSecond: this.getProductionPerSecond(),
-        savedAt: Date.now(),
+        lastPlayedAt: savedAt,
+        offlineProductionPerSecond: savedProduction,
+        savedAt,
       }));
       this.saveAvailable = true;
     } catch (error) {
