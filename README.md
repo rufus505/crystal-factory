@@ -90,6 +90,12 @@ Open the local URL printed by Vite.
 npm run build
 ```
 
+### Run tests
+
+```bash
+npm test
+```
+
 ### Preview the production build
 
 ```bash
