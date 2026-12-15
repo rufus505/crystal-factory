@@ -106,6 +106,7 @@ class GameScene extends Phaser.Scene {
       },
     });
 
+    this.updateResourceDisplay();
     this.updateFacilityUI();
     this.updateSaveStatus();
   }
