@@ -6,10 +6,13 @@ class GameScene extends Phaser.Scene {
     super('GameScene');
     this.crystals = 0;
     this.autoMiners = 0;
+    this.saveKey = 'crystal-factory-save-v1';
+    this.saveAvailable = true;
   }
 
   create() {
     const { width, height } = this.scale;
+    this.loadGameState();
 
     this.cameras.main.setBackgroundColor('#101827');
 
@@ -63,7 +66,14 @@ class GameScene extends Phaser.Scene {
 
     this.createFacilityButton(width / 2, height - 105);
 
-    this.add.text(width / 2, height - 30, 'CLICK THE CRYSTAL  /  SPACE TO MINE', {
+    this.saveStatus = this.add.text(width / 2, height - 52, 'AUTO-SAVE ENABLED', {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      color: '#6f9aaf',
+      letterSpacing: 1,
+    }).setOrigin(0.5);
+
+    this.add.text(width / 2, height - 26, 'CLICK THE CRYSTAL  /  SPACE TO MINE', {
       fontFamily: 'monospace',
       fontSize: '11px',
       color: '#71849e',
@@ -74,6 +84,13 @@ class GameScene extends Phaser.Scene {
       // Prevent the browser from scrolling the page when Space is used to mine.
       event.preventDefault();
       this.collectCrystal({ x: width / 2, y: height / 2 - 2 });
+    });
+
+    // Save progress periodically, even when the player is not actively mining.
+    this.time.addEvent({
+      delay: 5000,
+      loop: true,
+      callback: () => this.saveGameState(),
     });
 
     // Each owned Auto Miner produces one crystal per second.
@@ -90,6 +107,48 @@ class GameScene extends Phaser.Scene {
     });
 
     this.updateFacilityUI();
+    this.updateSaveStatus();
+  }
+
+  loadGameState() {
+    try {
+      const rawSave = window.localStorage.getItem(this.saveKey);
+      if (!rawSave) return;
+
+      const save = JSON.parse(rawSave);
+      if (save?.version !== 1) return;
+
+      const crystals = Number(save.crystals);
+      const autoMiners = Number(save.autoMiners);
+      if (!Number.isFinite(crystals) || crystals < 0 ||
+          !Number.isFinite(autoMiners) || autoMiners < 0) return;
+
+      this.crystals = Math.floor(crystals);
+      this.autoMiners = Math.floor(autoMiners);
+    } catch (error) {
+      this.saveAvailable = false;
+    }
+  }
+
+  saveGameState() {
+    try {
+      window.localStorage.setItem(this.saveKey, JSON.stringify({
+        version: 1,
+        crystals: this.crystals,
+        autoMiners: this.autoMiners,
+        savedAt: Date.now(),
+      }));
+      this.saveAvailable = true;
+    } catch (error) {
+      this.saveAvailable = false;
+    }
+    this.updateSaveStatus();
+  }
+
+  updateSaveStatus() {
+    if (!this.saveStatus) return;
+    this.saveStatus.setText(this.saveAvailable ? 'AUTO-SAVED LOCALLY' : 'SAVE UNAVAILABLE');
+    this.saveStatus.setColor(this.saveAvailable ? '#6f9aaf' : '#e7a16c');
   }
 
   createFacilityButton(x, y) {
@@ -129,6 +188,7 @@ class GameScene extends Phaser.Scene {
     this.autoMiners += 1;
     this.updateResourceDisplay();
     this.updateFacilityUI();
+    this.saveGameState();
 
     this.tweens.add({
       targets: this.facilityButton,
@@ -210,6 +270,7 @@ class GameScene extends Phaser.Scene {
     this.crystals += 1;
     this.updateResourceDisplay();
     this.updateFacilityUI();
+    this.saveGameState();
 
     const popup = this.add.text(pointer.x, pointer.y - 18, '+1', {
       fontFamily: 'monospace',
@@ -248,4 +309,7 @@ const game = new Phaser.Game({
   scene: [GameScene],
 });
 
-window.addEventListener('beforeunload', () => game.destroy(true));
+window.addEventListener('beforeunload', () => {
+  game.scene.getScene('GameScene')?.saveGameState();
+  game.destroy(true);
+});
