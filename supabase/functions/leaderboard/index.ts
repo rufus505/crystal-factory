@@ -86,6 +86,10 @@ async function syncPlayer(body: Record<string, unknown>) {
     if (insertResponse.status !== 409) {
       return jsonResponse({ error: "Could not register player." }, 500);
     }
+    const retryResponse = await databaseRequest(
+      "leaderboard_players?select=id,total_crystals&guest_id=eq." + encodedId + "&limit=1",
+    );
+    currentRows.push(...await retryResponse.json());
   }
 
   const updateName = await databaseRequest(
@@ -100,7 +104,7 @@ async function syncPlayer(body: Record<string, unknown>) {
   const currentScore = Number(currentRows[0]?.total_crystals ?? -1);
   if (Number(totalCrystals) > currentScore) {
     await databaseRequest(
-      "leaderboard_players?guest_id=eq." + encodedId + "&total_crystals=lt." + currentScoreOrZero(currentScore),
+      "leaderboard_players?guest_id=eq." + encodedId + "&total_crystals=lt." + Number(totalCrystals),
       {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
@@ -111,9 +115,6 @@ async function syncPlayer(body: Record<string, unknown>) {
   return jsonResponse({ ok: true });
 }
 
-function currentScoreOrZero(value: number) {
-  return value < 0 ? 0 : value;
-}
 
 async function getLeaderboard(body: Record<string, unknown>) {
   const guestId = isUuid(body.guestId) ? body.guestId : null;
