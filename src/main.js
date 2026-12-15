@@ -73,7 +73,7 @@ class GameScene extends Phaser.Scene {
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    this.add.text(width / 2, 119, 'CRYSTALS', {
+    this.crystalsLabel = this.add.text(width / 2, 119, 'CRYSTALS', {
       fontFamily: 'monospace',
       fontSize: '12px',
       color: '#7f91aa',
@@ -117,7 +117,7 @@ class GameScene extends Phaser.Scene {
       letterSpacing: 1,
     }).setOrigin(0.5);
 
-    this.add.text(width / 2, 507, 'CLICK THE CRYSTAL  /  SPACE TO MINE', {
+    this.instructionsText = this.add.text(width / 2, 507, 'CLICK THE CRYSTAL  /  SPACE TO MINE', {
       fontFamily: 'monospace',
       fontSize: '10px',
       color: '#71849e',
@@ -377,6 +377,9 @@ class GameScene extends Phaser.Scene {
   refreshLanguage() {
     const ja = this.language === 'ja';
     this.storageHeader?.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
+    this.crystalsLabel?.setText(ja ? 'クリスタル' : 'CRYSTALS');
+    this.instructionsText?.setText(ja ? 'クリスタルをクリック / SPACEキーで採掘' : 'CLICK THE CRYSTAL  /  SPACE TO MINE');
+    this.saveStatus?.setText(ja ? 'ローカルに自動保存' : 'AUTO-SAVED LOCALLY');
     this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
     this.updateShopUI();
   }
@@ -570,13 +573,18 @@ function renderStatistics() {
   }
 }
 
-game.events.on('crystal-factory-scene-ready', (scene) => {
+function activateScene(scene) {
+  if (!scene) return;
   activeScene = scene;
   activeScene.language = getPreferredLanguage();
   activeScene.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
   activeScene.refreshLanguage();
   updateToolbarLabels();
-});
+}
+
+game.events.on('crystal-factory-scene-ready', activateScene);
+const initiallyCreatedScene = game.scene.keys?.GameScene;
+if (initiallyCreatedScene?.sys?.isActive()) activateScene(initiallyCreatedScene);
 
 languageButton.addEventListener('click', () => {
   const nextLanguage = getPreferredLanguage() === 'ja' ? 'en' : 'ja';
