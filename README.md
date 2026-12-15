@@ -26,6 +26,7 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Japanese / English** — Switch languages; the selected language is remembered.
 - **Crystal evolution** — The crystal changes appearance as lifetime crystals earned reach new milestones.
 - **Achievement badges** — Unlock five collectible badges by reaching lifetime crystal milestones; locked badges appear as dark silhouettes.
+- **Online leaderboard** — Join with a guest profile, submit lifetime crystals earned, and compare your position with other players.
 
 ## Crystal Evolution
 
@@ -58,7 +59,8 @@ The crystal evolves according to **total crystals earned over the lifetime of th
 - **Vite** — Development server and production build
 - **HTML / CSS** — Page structure and interface
 - **Web Audio API** — Synthesized sound effects
-- **localStorage** — Local save data and preferences
+- **localStorage** — Local save data, preferences, and guest profile
+- **Supabase** — Online leaderboard data and server-side score updates
 
 ## Run Locally
 
@@ -99,7 +101,7 @@ Older saves are migrated automatically. Each previously owned Crystal Drill is c
 
 ## Save Data and Privacy
 
-Game progress and preferences are stored in the browser's `localStorage` on the device being used. The game does not currently use an account-based save system or cloud synchronization. Clearing the browser's site data or switching browsers/devices may remove or separate saved progress.
+Game progress and preferences are stored in the browser's `localStorage` on the device being used. The local game save remains in the browser and is not synchronized between devices. The optional online leaderboard stores a randomly generated guest ID, display name, and lifetime crystal total in Supabase. The guest profile is kept in local storage; clearing site data or switching browsers/devices creates a different guest profile. Guest profiles are not verified accounts, and client-side game data can be manipulated, so leaderboard scores should not be treated as proof of achievement.
 
 ## Development Status
 
@@ -145,6 +147,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **日本語・英語対応** — 表示言語を切り替え、設定を保存
 - **クリスタル進化** — 累計獲得数に応じてクリスタルの色と外観が変化
 - **バッジコレクション** — 累計獲得数に応じて5種類のバッジを獲得。未獲得バッジは黒いシルエットで表示。
+- **オンラインランキング** — ゲストプロフィールで参加し、累計獲得クリスタル数と自分の順位を確認。
 
 ## クリスタルの進化
 
@@ -177,7 +180,8 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **Vite** — 開発サーバー・ビルド
 - **HTML / CSS** — ページ構造・UI
 - **Web Audio API** — 効果音の生成
-- **localStorage** — セーブデータ・設定の保存
+- **localStorage** — セーブデータ・設定・ゲストプロフィールの保存
+- **Supabase** — オンラインランキング・サーバー側のスコア更新
 
 ## ローカルでの起動方法
 
@@ -218,7 +222,7 @@ npm run preview
 
 ## セーブデータについて
 
-ゲームの進行状況と設定は、利用中の端末・ブラウザの `localStorage` に保存されます。現在、アカウント制のセーブやクラウド同期には対応していません。ブラウザのサイトデータを削除した場合や、別の端末・ブラウザを使用した場合は、セーブデータが引き継がれないことがあります。
+ゲームの進行状況と設定は、利用中の端末・ブラウザの `localStorage` に保存されます。ローカルのゲーム進行状況は端末・ブラウザ間で同期されません。オンラインランキングでは、ランダムに発行したゲストID、表示名、累計獲得数をSupabaseに保存します。ゲストプロフィールはLocal Storageに保存されるため、サイトデータの削除や別端末・ブラウザへの変更で別のプロフィールになります。ゲストプロフィールは本人確認済みアカウントではなく、クライアント側のゲームデータも改変可能なため、ランキングスコアは実績の証明として扱わないでください。
 
 ## 開発状況
 

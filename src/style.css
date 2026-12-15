@@ -151,3 +151,47 @@ footer span { padding: 0 8px; color: #3b82b8; }
   .badges-content { grid-template-columns:1fr; }
   .badge-card { min-height:80px; }
 }
+
+
+/* Online leaderboard */
+.leaderboard-card { width: min(100%, 620px); }
+.profile-card { width: min(100%, 420px); }
+.profile-card h2 { margin: 0 0 10px; color: #e8f6ff; font: 700 18px monospace; }
+.profile-card > p { color: #9bb8d9; font-size: 12px; line-height: 1.6; }
+.profile-card input {
+  width: 100%; margin: 12px 0; padding: 12px;
+  border: 1px solid #3b82b8; border-radius: 5px;
+  background: #0b1727; color: #edf4ff; font: 14px monospace;
+}
+.profile-card input:focus { outline: 2px solid #70c8ed; outline-offset: 2px; }
+.leaderboard-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.leaderboard-actions button {
+  border: 1px solid #3b82b8; border-radius: 5px; padding: 9px 13px;
+  background: #152b43; color: #ccecff; font: 11px monospace; cursor: pointer;
+}
+.leaderboard-actions button:disabled { opacity: .55; cursor: wait; }
+.player-name-line { margin: 7px 0 0; color: #6f9dc8; font: 10px monospace; }
+.player-name-line strong { color: #ccecff; }
+.leaderboard-status { min-height: 18px; margin: 10px 0; color: #83b8d9; font: 11px monospace; }
+.leaderboard-status.is-error { color: #e7a16c; }
+.leaderboard-content { display: grid; gap: 7px; }
+.leaderboard-row {
+  display: grid; grid-template-columns: 48px minmax(0,1fr) auto; align-items: center;
+  gap: 10px; padding: 11px 12px; border: 1px solid #263d59;
+  border-radius: 5px; background: #142237; color: #9bb8d9; font: 12px monospace;
+}
+.leaderboard-row.is-you { border-color: #70c8ed; background: #193650; }
+.leaderboard-rank { color: #70c8ed; }
+.leaderboard-player { overflow-wrap: anywhere; }
+.leaderboard-score { color: #b8edff; text-align: right; }
+.leaderboard-own {
+  display: flex; justify-content: space-between; gap: 12px; margin-top: 12px;
+  padding: 13px; border: 1px solid #3b82b8; border-radius: 5px;
+  background: #102b42; color: #9bb8d9; font: 11px monospace;
+}
+.leaderboard-own strong { color: #b8edff; text-align: right; }
+.leaderboard-empty { padding: 20px 10px; color: #9bb8d9; text-align: center; font-size: 12px; }
+@media (max-width: 480px) {
+  .leaderboard-row { grid-template-columns: 38px minmax(0,1fr) auto; gap: 6px; padding: 10px 8px; font-size: 10px; }
+  .leaderboard-actions button { flex: 1; }
+}

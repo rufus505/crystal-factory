@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import './style.css';
+import { createLeaderboardClient } from './leaderboard.js';
+
+let leaderboardClient = null;
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -201,6 +204,7 @@ class GameScene extends Phaser.Scene {
         if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
           this.stats.crystalsEarned += production;
+          leaderboardClient?.syncScore(this.stats.crystalsEarned);
           this.checkBadgeUnlocks();
           this.updateCrystalEvolution();
           this.updateResourceDisplay();
@@ -338,6 +342,7 @@ class GameScene extends Phaser.Scene {
     button.on('pointerdown', () => {
       this.crystals += this.offlineReward;
       this.stats.crystalsEarned += this.offlineReward;
+      leaderboardClient?.syncScore(this.stats.crystalsEarned);
       this.checkBadgeUnlocks();
       this.updateCrystalEvolution();
       this.playSound('reward');
@@ -620,6 +625,7 @@ class GameScene extends Phaser.Scene {
     this.crystals += amount;
     this.stats.manualMines += 1;
     this.stats.crystalsEarned += amount;
+    leaderboardClient?.syncScore(this.stats.crystalsEarned);
     this.checkBadgeUnlocks();
     this.updateCrystalEvolution();
     this.playSound('mine');
@@ -797,6 +803,8 @@ function renderStatistics() {
 function activateScene(scene) {
   if (!scene) return;
   activeScene = scene;
+  leaderboardClient ??= createLeaderboardClient();
+  leaderboardClient.attachScene(scene);
   activeScene.language = getPreferredLanguage();
   activeScene.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
   activeScene.refreshLanguage();
@@ -815,6 +823,7 @@ languageButton.addEventListener('click', () => {
     activeScene.refreshLanguage();
   }
   updateToolbarLabels();
+  leaderboardClient?.refreshLanguage();
   if (!statsPanel.hidden) renderStatistics();
 });
 
