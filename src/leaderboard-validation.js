@@ -7,7 +7,7 @@ export function validatePlayerName(value) {
   if (typeof value !== 'string') return null;
   const name = value.trim();
   const length = Array.from(name).length;
-  if (length < 1 || length > 20 || /[\\u0000-\\u001f\\u007f]/u.test(name)) return null;
+  if (length < 1 || length > 20 || /[\u0000-\u001f\u007f]/u.test(name)) return null;
   return name;
 }
 
