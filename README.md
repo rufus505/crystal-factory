@@ -102,7 +102,7 @@ Older saves are migrated automatically. Each previously owned Crystal Drill is c
 
 ## Save Data and Privacy
 
-Game progress and preferences are stored in the browser's `localStorage` on the device being used. The save system validates numeric ranges and save structure, checks a lightweight checksum on the current save, and keeps the previous save as a recovery backup. If the current save is unreadable or fails validation, the game attempts to restore the backup. The local game save remains in the browser and is not synchronized between devices. The optional online leaderboard stores a randomly generated guest ID, display name, and lifetime crystal total in Supabase. The guest profile is kept in local storage; clearing site data or switching browsers/devices creates a different guest profile. Guest profiles are not verified accounts. Because browser storage and client-side code are controlled by the player, these checks help detect accidental corruption and recover data but are not a secure anti-cheat system; leaderboard scores can still be manipulated and should not be treated as proof of achievement.
+Game progress and preferences are stored in the browser's `localStorage` on the device being used. The save system validates numeric ranges and save structure, checks a lightweight checksum on the current save, and keeps the previous save as a recovery backup. If the current save is unreadable or fails validation, the game attempts to restore the backup. The local game save remains in the browser and is not synchronized between devices. The optional online leaderboard stores a randomly generated guest ID, display name, and lifetime crystal total in Supabase. The guest profile is kept in local storage; clearing site data or switching browsers/devices creates a different guest profile. Guest profiles are not verified accounts. The leaderboard endpoint validates request data, limits JSON payloads to 8 KiB, and applies best-effort per-guest request throttling (30 score syncs and 60 leaderboard reads per minute per running Edge Function instance). This in-memory throttle is not shared across serverless instances and is not a durable abuse-prevention boundary. Because browser storage and client-side code are controlled by the player, leaderboard scores can still be manipulated and should not be treated as proof of achievement.
 
 ## Development Status
 
@@ -226,7 +226,7 @@ npm run preview
 
 ## セーブデータについて
 
-ゲームの進行状況と設定は、利用中の端末・ブラウザの `localStorage` に保存されます。セーブデータは数値範囲と構造を検証し、現在のデータには破損検知用の簡易チェックサムを付け、直前のセーブをバックアップとして保持します。現在のデータが読み込めない、または検証に失敗した場合は、バックアップからの復元を試みます。ローカルのゲーム進行状況は端末・ブラウザ間で同期されません。オンラインランキングでは、ランダムに発行したゲストID、表示名、累計獲得数をSupabaseに保存します。ゲストプロフィールはLocal Storageに保存されるため、サイトデータの削除や別端末・ブラウザへの変更で別のプロフィールになります。ゲストプロフィールは本人確認済みアカウントではありません。ブラウザの保存領域とクライアント側コードはプレイヤーが操作できるため、これらの対策は主に偶発的な破損の検知・復元を目的とし、不正改変を完全に防ぐものではありません。ランキングスコアも改変可能なため、実績の証明として扱わないでください。
+ゲームの進行状況と設定は、利用中の端末・ブラウザの `localStorage` に保存されます。セーブデータは数値範囲と構造を検証し、現在のデータには破損検知用の簡易チェックサムを付け、直前のセーブをバックアップとして保持します。現在のデータが読み込めない、または検証に失敗した場合は、バックアップからの復元を試みます。ローカルのゲーム進行状況は端末・ブラウザ間で同期されません。オンラインランキングでは、ランダムに発行したゲストID、表示名、累計獲得数をSupabaseに保存します。ゲストプロフィールはLocal Storageに保存されるため、サイトデータの削除や別端末・ブラウザへの変更で別のプロフィールになります。ゲストプロフィールは本人確認済みアカウントではありません。ランキングAPIでは入力値を検証し、JSON本文を8 KiB以下に制限し、Edge Functionの各実行インスタンス内でゲストごとに暫定的なリクエスト頻度制限（スコア同期は1分間に30回、ランキング取得は1分間に60回）を行います。この制限情報はサーバーレスの実行インスタンス間で共有されず、永続的な不正対策ではありません。ブラウザの保存領域とクライアント側コードはプレイヤーが操作できるため、ランキングスコアは引き続き改変可能であり、実績の証明として扱わないでください。
 
 ## 開発状況
 
