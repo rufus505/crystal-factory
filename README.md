@@ -26,6 +26,7 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Japanese / English** — Switch languages; the selected language is remembered.
 - **Crystal evolution** — The crystal changes appearance as lifetime crystals earned reach new milestones.
 - **Achievement badges** — Unlock five collectible badges by reaching lifetime crystal milestones; locked badges appear as dark silhouettes.
+- **World Champion badge** — A live, exclusive badge for the current global #1 player. It is removed automatically when another player takes first place.
 - **Online leaderboard** — Join with a guest profile, submit lifetime crystals earned, and compare your position with other players.
 
 ## Crystal Evolution
@@ -115,6 +116,8 @@ The initial eight development phases are complete:
 6. Sound, animation, statistics, and localization
 7. Crystal evolution
 8. Achievement badges
+9. Online leaderboard
+10. Live World Champion badge
 
 The game is playable in the browser. Future improvements may expand the factory systems, progression, and overall game experience.
 
@@ -147,6 +150,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **日本語・英語対応** — 表示言語を切り替え、設定を保存
 - **クリスタル進化** — 累計獲得数に応じてクリスタルの色と外観が変化
 - **バッジコレクション** — 累計獲得数に応じて5種類のバッジを獲得。未獲得バッジは黒いシルエットで表示。
+- **世界王者バッジ** — 世界ランキング1位のプレイヤーだけに付与され、順位が変わると自動的に解除。
 - **オンラインランキング** — ゲストプロフィールで参加し、累計獲得クリスタル数と自分の順位を確認。
 
 ## クリスタルの進化
@@ -236,6 +240,8 @@ npm run preview
 6. 効果音・アニメーション・統計・多言語対応
 7. クリスタルの進化
 8. バッジコレクション
+9. オンラインランキング
+10. 世界王者バッジ
 
 現在はブラウザ上でプレイできます。今後は工場システムや成長要素、ゲーム体験の拡張を検討しています。
 
