@@ -25,6 +25,7 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Statistics** — Review mining, production, purchase, upgrade, and play-time statistics.
 - **Japanese / English** — Switch languages; the selected language is remembered.
 - **Crystal evolution** — The crystal changes appearance as lifetime crystals earned reach new milestones.
+- **Achievement badges** — Unlock five collectible badges by reaching lifetime crystal milestones; locked badges appear as dark silhouettes.
 
 ## Crystal Evolution
 
@@ -107,6 +108,7 @@ The initial seven development phases are complete:
 5. Offline progress
 6. Sound, animation, statistics, and localization
 7. Crystal evolution
+8. Achievement badges
 
 The game is playable in the browser. Future improvements may expand the factory systems, progression, and overall game experience.
 
@@ -138,6 +140,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **統計画面** — 採掘回数、獲得数、購入数、プレイ時間などを確認
 - **日本語・英語対応** — 表示言語を切り替え、設定を保存
 - **クリスタル進化** — 累計獲得数に応じてクリスタルの色と外観が変化
+- **バッジコレクション** — 累計獲得数に応じて5種類のバッジを獲得。未獲得バッジは黒いシルエットで表示。
 
 ## クリスタルの進化
 
@@ -220,6 +223,7 @@ npm run preview
 5. オフライン報酬
 6. 効果音・アニメーション・統計・多言語対応
 7. クリスタルの進化
+8. バッジコレクション
 
 現在はブラウザ上でプレイできます。今後は工場システムや成長要素、ゲーム体験の拡張を検討しています。
 

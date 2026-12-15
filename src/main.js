@@ -49,6 +49,7 @@ class GameScene extends Phaser.Scene {
   create() {
     const { width, height } = this.scale;
     this.loadGameState();
+    this.unlockedBadges = new Set(this.getBadges().filter((badge) => this.stats.crystalsEarned >= badge.threshold).map((badge) => badge.id));
 
     this.cameras.main.setBackgroundColor('#101827');
 
@@ -152,6 +153,7 @@ class GameScene extends Phaser.Scene {
         if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
           this.stats.crystalsEarned += production;
+          this.checkBadgeUnlocks();
           this.updateCrystalEvolution();
           this.updateResourceDisplay();
           this.updateShopUI();
@@ -289,6 +291,7 @@ class GameScene extends Phaser.Scene {
     button.on('pointerdown', () => {
       this.crystals += this.offlineReward;
       this.stats.crystalsEarned += this.offlineReward;
+      this.checkBadgeUnlocks();
       this.updateCrystalEvolution();
       this.playSound('reward');
       this.isOfflineRewardPending = false;
@@ -393,6 +396,35 @@ class GameScene extends Phaser.Scene {
     this.saveStatus?.setText(ja ? 'ローカルに自動保存' : 'AUTO-SAVED LOCALLY');
     this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
     this.updateShopUI();
+  }
+
+  getBadges() {
+    return [
+      { id: 'first-harvest', threshold: 100, icon: '💠', nameJa: '初めての結晶', nameEn: 'FIRST HARVEST', descJa: '累計100個のクリスタルを集める', descEn: 'Collect 100 crystals in total' },
+      { id: 'skilled-miner', threshold: 500, icon: '⛏️', nameJa: '熟練採掘者', nameEn: 'SKILLED MINER', descJa: '累計500個のクリスタルを集める', descEn: 'Collect 500 crystals in total' },
+      { id: 'factory-owner', threshold: 2000, icon: '🏭', nameJa: '工場のオーナー', nameEn: 'FACTORY OWNER', descJa: '累計2,000個のクリスタルを集める', descEn: 'Collect 2,000 crystals in total' },
+      { id: 'crystal-master', threshold: 10000, icon: '💎', nameJa: 'クリスタルマスター', nameEn: 'CRYSTAL MASTER', descJa: '累計10,000個のクリスタルを集める', descEn: 'Collect 10,000 crystals in total' },
+      { id: 'legendary-miner', threshold: 50000, icon: '👑', nameJa: '伝説の採掘者', nameEn: 'LEGENDARY MINER', descJa: '累計50,000個のクリスタルを集める', descEn: 'Collect 50,000 crystals in total' },
+    ];
+  }
+
+  checkBadgeUnlocks() {
+    if (!this.unlockedBadges) this.unlockedBadges = new Set();
+    const ja = this.language === 'ja';
+    for (const badge of this.getBadges()) {
+      if (this.stats.crystalsEarned < badge.threshold || this.unlockedBadges.has(badge.id)) continue;
+      this.unlockedBadges.add(badge.id);
+      this.playSound('reward');
+      const notice = this.add.text(this.scale.width / 2, 188,
+        ja ? `バッジ獲得！  ${badge.nameJa}` : `BADGE UNLOCKED!  ${badge.nameEn}`, {
+          fontFamily: 'monospace', fontSize: '13px', color: '#ffe49a',
+          fontStyle: 'bold', stroke: '#101827', strokeThickness: 4,
+          backgroundColor: '#17283d', padding: { x: 12, y: 8 },
+        }).setOrigin(0.5).setDepth(20);
+      this.tweens.add({ targets: notice, y: 160, alpha: 0, delay: 1800, duration: 650,
+        onComplete: () => notice.destroy() });
+    }
+    if (typeof renderBadges === 'function' && badgesPanel && !badgesPanel.hidden) renderBadges();
   }
 
   getStatistics() {
@@ -544,6 +576,7 @@ class GameScene extends Phaser.Scene {
     this.crystals += amount;
     this.stats.manualMines += 1;
     this.stats.crystalsEarned += amount;
+    this.checkBadgeUnlocks();
     this.updateCrystalEvolution();
     this.playSound('mine');
     for (let i = 0; i < 7; i += 1) {
@@ -603,6 +636,58 @@ const statsPanel = document.querySelector('#stats-panel');
 const statsContent = document.querySelector('#stats-content');
 const closeStats = document.querySelector('#stats-close');
 
+
+const badgesButton = document.querySelector('#badges-toggle');
+const badgesPanel = document.querySelector('#badges-panel');
+const badgesContent = document.querySelector('#badges-content');
+const badgesCount = document.querySelector('#badges-count');
+const closeBadges = document.querySelector('#badges-close');
+
+function renderBadges() {
+  if (!activeScene || !activeScene.sys.isActive()) return;
+  const ja = getPreferredLanguage() === 'ja';
+  const earned = activeScene.stats.crystalsEarned;
+  const badges = activeScene.getBadges();
+  const unlocked = badges.filter((badge) => earned >= badge.threshold).length;
+  document.querySelector('#badges-title').textContent = ja ? 'バッジコレクション' : 'BADGE COLLECTION';
+  badgesCount.textContent = ja ? `${unlocked} / ${badges.length} 個獲得` : `${unlocked} / ${badges.length} UNLOCKED`;
+  badgesContent.replaceChildren();
+  for (const badge of badges) {
+    const isUnlocked = earned >= badge.threshold;
+    const card = document.createElement('article');
+    card.className = `badge-card ${isUnlocked ? 'unlocked' : 'locked'}`;
+    const emblem = document.createElement('div');
+    emblem.className = 'badge-emblem';
+    emblem.textContent = badge.icon;
+    emblem.setAttribute('aria-label', isUnlocked ? (ja ? badge.nameJa : badge.nameEn) : (ja ? '未獲得バッジ' : 'Locked badge'));
+    const info = document.createElement('div');
+    info.className = 'badge-info';
+    const name = document.createElement('strong');
+    name.textContent = isUnlocked ? (ja ? badge.nameJa : badge.nameEn) : (ja ? '？？？' : '???');
+    const description = document.createElement('p');
+    description.textContent = ja ? badge.descJa : badge.descEn;
+    const requirement = document.createElement('small');
+    requirement.textContent = `${earned.toLocaleString()} / ${badge.threshold.toLocaleString()} ${ja ? '個' : 'CRYSTALS'}`;
+    info.append(name, description, requirement);
+    card.append(emblem, info);
+    badgesContent.append(card);
+  }
+}
+function openBadges() {
+  renderBadges();
+  badgesPanel.hidden = false;
+  badgesPanel.setAttribute('aria-hidden', 'false');
+}
+function hideBadges() {
+  badgesPanel.hidden = true;
+  badgesPanel.setAttribute('aria-hidden', 'true');
+}
+badgesButton.addEventListener('click', openBadges);
+closeBadges.addEventListener('click', hideBadges);
+badgesPanel.addEventListener('click', (event) => {
+  if (event.target === badgesPanel) hideBadges();
+});
+
 function getPreferredLanguage() {
   return localStorage.getItem('crystal-factory-language') === 'en' ? 'en' : 'ja';
 }
@@ -613,11 +698,12 @@ function updateToolbarLabels() {
   languageButton.textContent = ja ? 'Language: 日本語' : 'Language: English';
   soundButton.textContent = soundEnabled ? (ja ? '効果音: ON' : 'Sound: ON') : (ja ? '効果音: OFF' : 'Sound: OFF');
   statsButton.textContent = ja ? '統計' : 'Statistics';
+  badgesButton.textContent = ja ? 'バッジ' : 'Badges';
   document.documentElement.lang = ja ? 'ja' : 'en';
   document.querySelector('.game-hint').textContent = ja
     ? '結晶をクリックして資源を集め、施設を拡張しよう'
     : 'Click crystals, collect resources, and expand your factory.';
-  document.querySelector('footer').textContent = 'PHASE 07 · CRYSTAL EVOLUTION';
+  document.querySelector('footer').textContent = 'PHASE 08 · ACHIEVEMENTS';
   document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
 }
 
@@ -717,6 +803,7 @@ statsPanel.addEventListener('click', (event) => {
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !statsPanel.hidden) hideStatistics();
+  if (event.key === 'Escape' && !badgesPanel.hidden) hideBadges();
 });
 
 updateToolbarLabels();
