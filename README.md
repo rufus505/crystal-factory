@@ -58,3 +58,12 @@ npm run preview
 - Mouse click / touch: mine crystals
 - Space: mine crystals
 - Click a shop panel: purchase a facility or upgrade when you have enough crystals
+
+## Phase 5 — Offline Progress
+
+- Record the last saved play time and the factory's production rate
+- Calculate offline time when the game is reopened
+- Grant offline crystals using the production rate saved when the player last played
+- Cap offline rewards at 24 hours
+- Show a reward screen and grant crystals only when the player collects them
+- Keep Phase 3 and Phase 4 save data compatible
