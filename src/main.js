@@ -532,7 +532,7 @@ class GameScene extends Phaser.Scene {
     this.storageHeader?.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
     this.crystalsLabel?.setText(ja ? 'クリスタル' : 'CRYSTALS');
     this.instructionsText?.setText(ja ? 'クリスタルをクリック / SPACEキーで採掘' : 'CLICK THE CRYSTAL  /  SPACE TO MINE');
-    this.saveStatus?.setText(ja ? 'ローカルに自動保存' : 'AUTO-SAVED LOCALLY');
+    this.updateSaveStatus();
     this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
     this.updateShopUI();
   }
