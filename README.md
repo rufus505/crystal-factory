@@ -41,6 +41,18 @@ The crystal evolves according to **total crystals earned over the lifetime of th
 | Gold | 2,000 |
 | Crimson | 10,000 |
 
+## Balance and Progression
+
+The economy is tuned to keep the first upgrades within reach while making later expansion progressively more deliberate:
+
+| Purchase | Starting cost | Cost growth |
+| --- | ---: | ---: |
+| Auto Miner | 12 | ×1.38 per owned miner |
+| Pickaxe Upgrade | 20 | ×1.75 per level |
+| Auto Miner Upgrade | 40 | ×1.65 per level |
+
+Each Auto Miner produces 1 crystal per second. Each Auto Miner Upgrade adds 1 crystal per second to every owned miner, while each Pickaxe Upgrade adds 1 crystal per manual click. Shop cards preview the next upgrade effect, and displayed costs are capped safely at the maximum supported integer.
+
 ## Controls
 
 | Input | Action |
@@ -164,6 +176,18 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 | Purple | 500 |
 | Gold | 2,000 |
 | Crimson | 10,000 |
+
+## ゲームバランス・成長曲線
+
+序盤は最初の強化を購入しやすくし、進行するほど工場の拡張に計画性が必要になるよう、購入価格の上昇率を調整しています。
+
+| 購入項目 | 初期価格 | 価格の上昇率 |
+| --- | ---: | ---: |
+| 自動採掘機 | 12 | 所持台数ごとに ×1.38 |
+| ツルハシ強化 | 20 | レベルごとに ×1.75 |
+| 採掘機強化 | 40 | レベルごとに ×1.65 |
+
+自動採掘機1台は毎秒1個を生産します。採掘機強化は全自動採掘機の生産量を1台あたり毎秒1個増加させ、ツルハシ強化は手動採掘の獲得量を1クリックあたり1個増加させます。ショップには次の強化後の効果を表示し、価格が安全に扱える整数の上限を超えないようにしています。
 
 ## 操作方法
 
