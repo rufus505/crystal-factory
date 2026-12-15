@@ -9,6 +9,10 @@ class GameScene extends Phaser.Scene {
     this.crystalDrills = 0;
     this.pickaxeLevel = 0;
     this.minerUpgradeLevel = 0;
+    this.lastPlayedAt = null;
+    this.offlineProductionPerSecond = 0;
+    this.offlineElapsedSeconds = 0;
+    this.offlineReward = 0;
     this.saveKey = 'crystal-factory-save-v1';
     this.saveAvailable = true;
   }
@@ -108,7 +112,7 @@ class GameScene extends Phaser.Scene {
       loop: true,
       callback: () => {
         const production = this.getProductionPerSecond();
-        if (production > 0) {
+        if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
           this.updateResourceDisplay();
           this.updateShopUI();
@@ -120,6 +124,7 @@ class GameScene extends Phaser.Scene {
     this.updateResourceDisplay();
     this.updateShopUI();
     this.updateSaveStatus();
+    if (this.offlineElapsedSeconds > 0) this.showOfflineReward();
   }
 
   loadGameState() {
@@ -145,6 +150,19 @@ class GameScene extends Phaser.Scene {
       this.crystalDrills = Math.floor(fields.crystalDrills);
       this.pickaxeLevel = Math.floor(fields.pickaxeLevel);
       this.minerUpgradeLevel = Math.floor(fields.minerUpgradeLevel);
+
+      const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
+      const savedProduction = Number(save.offlineProductionPerSecond ?? (
+        this.autoMiners * (1 + this.minerUpgradeLevel) + this.crystalDrills * 5
+      ));
+      if (Number.isFinite(savedAt) && savedAt > 0 &&
+          Number.isFinite(savedProduction) && savedProduction >= 0) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - savedAt) / 1000));
+        this.offlineElapsedSeconds = Math.min(elapsed, 24 * 60 * 60);
+        this.offlineProductionPerSecond = savedProduction;
+        this.offlineReward = Math.floor(this.offlineElapsedSeconds * savedProduction);
+        this.isOfflineRewardPending = this.offlineElapsedSeconds > 0;
+      }
     } catch (error) {
       this.saveAvailable = false;
     }
@@ -153,12 +171,14 @@ class GameScene extends Phaser.Scene {
   saveGameState() {
     try {
       window.localStorage.setItem(this.saveKey, JSON.stringify({
-        version: 2,
+        version: 3,
         crystals: this.crystals,
         autoMiners: this.autoMiners,
         crystalDrills: this.crystalDrills,
         pickaxeLevel: this.pickaxeLevel,
         minerUpgradeLevel: this.minerUpgradeLevel,
+        lastPlayedAt: Date.now(),
+        offlineProductionPerSecond: this.getProductionPerSecond(),
         savedAt: Date.now(),
       }));
       this.saveAvailable = true;
@@ -166,6 +186,62 @@ class GameScene extends Phaser.Scene {
       this.saveAvailable = false;
     }
     this.updateSaveStatus();
+  }
+
+  formatOfflineDuration(totalSeconds) {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours > 0) return `${hours}h ${minutes}m`;
+    if (minutes > 0) return `${minutes}m ${seconds}s`;
+    return `${seconds}s`;
+  }
+
+  showOfflineReward() {
+    const { width, height } = this.scale;
+    const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x050b14, 0.88)
+      .setDepth(100)
+      .setInteractive();
+    const panel = this.add.rectangle(width / 2, height / 2, 440, 310, 0x17283d)
+      .setStrokeStyle(2, 0x4c9bc8)
+      .setDepth(101);
+    const heading = this.add.text(width / 2, height / 2 - 122, 'OFFLINE REWARDS', {
+      fontFamily: 'monospace', fontSize: '23px', color: '#e8f6ff',
+      fontStyle: 'bold', letterSpacing: 2,
+    }).setOrigin(0.5).setDepth(102);
+    const subtitle = this.add.text(width / 2, height / 2 - 88, 'YOUR FACTORY NEVER SLEEPS', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#91a4bd', letterSpacing: 1,
+    }).setOrigin(0.5).setDepth(102);
+    const elapsed = this.add.text(width / 2, height / 2 - 42,
+      `OFFLINE TIME  ${this.formatOfflineDuration(this.offlineElapsedSeconds)}`, {
+        fontFamily: 'monospace', fontSize: '14px', color: '#c4d8ed',
+      }).setOrigin(0.5).setDepth(102);
+    const rate = this.add.text(width / 2, height / 2 - 10,
+      `PRODUCTION  +${this.offlineProductionPerSecond} / SEC`, {
+        fontFamily: 'monospace', fontSize: '12px', color: '#83b8d9',
+      }).setOrigin(0.5).setDepth(102);
+    const reward = this.add.text(width / 2, height / 2 + 42,
+      `+${this.offlineReward.toLocaleString()} CRYSTALS`, {
+        fontFamily: 'monospace', fontSize: '25px', color: '#8bdcff', fontStyle: 'bold',
+      }).setOrigin(0.5).setDepth(102);
+    const button = this.add.rectangle(width / 2, height / 2 + 112, 230, 44, 0x23577b)
+      .setStrokeStyle(1, 0x78c9ed)
+      .setInteractive({ useHandCursor: true })
+      .setDepth(102);
+    const buttonText = this.add.text(width / 2, height / 2 + 112, 'COLLECT REWARDS', {
+      fontFamily: 'monospace', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
+    }).setOrigin(0.5).setDepth(103);
+    button.on('pointerdown', () => {
+      this.crystals += this.offlineReward;
+      this.isOfflineRewardPending = false;
+      this.offlineElapsedSeconds = 0;
+      this.offlineReward = 0;
+      this.updateResourceDisplay();
+      this.updateShopUI();
+      this.saveGameState();
+      [overlay, panel, heading, subtitle, elapsed, rate, reward, button, buttonText]
+        .forEach((item) => item.destroy());
+    });
   }
 
   updateSaveStatus() {
