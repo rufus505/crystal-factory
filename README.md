@@ -23,12 +23,22 @@ npm run build
 npm run preview
 ```
 
-## Phase 1
+## Phase 1 — Game Basics
 
 - Phaser 3 and Vite setup
 - Display the game screen and a pixel-style crystal
-- Click the crystal to gain one crystal resource per click
+- Click or tap the crystal to gain one crystal resource
+- Press Space to mine
+
+## Phase 2 — Auto Mining
+
+- Purchase Auto Miners with collected crystals
+- Each Auto Miner produces one crystal per second
+- Buy additional Auto Miners; each purchase increases the next price
+- View the owned facility count and production rate
 
 ## Controls
 
 - Mouse click / touch: mine one crystal
+- Space: mine one crystal
+- Click the Auto Miner panel: purchase a facility when you have enough crystals
