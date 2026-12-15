@@ -16,6 +16,33 @@ class GameScene extends Phaser.Scene {
     this.pendingOfflineSavedAt = null;
     this.saveKey = 'crystal-factory-save-v1';
     this.saveAvailable = true;
+    this.stats = { manualMines: 0, crystalsEarned: 0, facilitiesBought: 0, upgradesBought: 0, playSeconds: 0 };
+    this.language = localStorage.getItem('crystal-factory-language') || 'ja';
+    this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
+    this.audioContext = null;
+  }
+
+  playSound(kind = 'mine') {
+    if (!this.soundEnabled) return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      this.audioContext ??= new AudioContextClass();
+      if (this.audioContext.state === 'suspended') this.audioContext.resume();
+      const now = this.audioContext.currentTime;
+      const oscillator = this.audioContext.createOscillator();
+      const gain = this.audioContext.createGain();
+      const tones = { mine: [620, 920], buy: [420, 760], reward: [520, 1040], upgrade: [360, 880] };
+      const [start, end] = tones[kind] || tones.mine;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(start, now);
+      oscillator.frequency.exponentialRampToValueAtTime(end, now + 0.09);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      oscillator.connect(gain); gain.connect(this.audioContext.destination);
+      oscillator.start(now); oscillator.stop(now + 0.17);
+    } catch (error) { /* Audio is optional; gameplay must continue. */ }
   }
 
   create() {
@@ -115,6 +142,7 @@ class GameScene extends Phaser.Scene {
         const production = this.getProductionPerSecond();
         if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
+          this.stats.crystalsEarned += production;
           this.updateResourceDisplay();
           this.updateShopUI();
           this.saveGameState();
@@ -125,6 +153,9 @@ class GameScene extends Phaser.Scene {
     this.updateResourceDisplay();
     this.updateShopUI();
     this.updateSaveStatus();
+    this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.stats.playSeconds += 1; } });
+    this.refreshLanguage();
+    this.createCrystalEffects();
     if (this.offlineElapsedSeconds > 0) this.showOfflineReward();
   }
 
@@ -151,6 +182,9 @@ class GameScene extends Phaser.Scene {
       this.crystalDrills = Math.floor(fields.crystalDrills);
       this.pickaxeLevel = Math.floor(fields.pickaxeLevel);
       this.minerUpgradeLevel = Math.floor(fields.minerUpgradeLevel);
+      if (save.stats && typeof save.stats === 'object') {
+        for (const key of Object.keys(this.stats)) this.stats[key] = Math.max(0, Math.floor(Number(save.stats[key]) || 0));
+      }
 
       const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
       const savedProduction = Number(save.offlineProductionPerSecond ?? (
@@ -179,7 +213,7 @@ class GameScene extends Phaser.Scene {
         ? this.offlineProductionPerSecond
         : this.getProductionPerSecond();
       window.localStorage.setItem(this.saveKey, JSON.stringify({
-        version: 3,
+        version: 4,
         crystals: this.crystals,
         autoMiners: this.autoMiners,
         crystalDrills: this.crystalDrills,
@@ -188,6 +222,7 @@ class GameScene extends Phaser.Scene {
         lastPlayedAt: savedAt,
         offlineProductionPerSecond: savedProduction,
         savedAt,
+        stats: this.stats,
       }));
       this.saveAvailable = true;
     } catch (error) {
@@ -241,6 +276,8 @@ class GameScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(103);
     button.on('pointerdown', () => {
       this.crystals += this.offlineReward;
+      this.stats.crystalsEarned += this.offlineReward;
+      this.playSound('reward');
       this.isOfflineRewardPending = false;
       this.offlineElapsedSeconds = 0;
       this.offlineReward = 0;
@@ -303,10 +340,11 @@ class GameScene extends Phaser.Scene {
     if (cost === undefined || this.crystals < cost) return;
 
     this.crystals -= cost;
-    if (type === 'autoMiner') this.autoMiners += 1;
-    if (type === 'crystalDrill') this.crystalDrills += 1;
-    if (type === 'pickaxe') this.pickaxeLevel += 1;
-    if (type === 'minerUpgrade') this.minerUpgradeLevel += 1;
+    if (type === 'autoMiner') { this.autoMiners += 1; this.stats.facilitiesBought += 1; }
+    if (type === 'crystalDrill') { this.crystalDrills += 1; this.stats.facilitiesBought += 1; }
+    if (type === 'pickaxe') { this.pickaxeLevel += 1; this.stats.upgradesBought += 1; }
+    if (type === 'minerUpgrade') { this.minerUpgradeLevel += 1; this.stats.upgradesBought += 1; }
+    this.playSound(type.includes('Upgrade') || type === 'pickaxe' ? 'upgrade' : 'buy');
 
     this.updateResourceDisplay();
     this.updateShopUI();
@@ -327,26 +365,36 @@ class GameScene extends Phaser.Scene {
     this.counter.setText(this.crystals.toLocaleString());
   }
 
+  createCrystalEffects() {
+    const crystal = this.children.list.find((item) => item.texture?.key === 'crystal');
+    if (!crystal) return;
+    this.tweens.add({ targets: crystal, angle: 2, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: crystal, alpha: 0.82, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  refreshLanguage() {
+    const ja = this.language === 'ja';
+    const header = this.children.list.find((item) => item.type === 'Text' && item.text === 'CRYSTAL STORAGE');
+    if (header) header.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
+    this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
+    this.updateShopUI();
+  }
+
+  getStatistics() {
+    return { ...this.stats, autoMiners: this.autoMiners, crystalDrills: this.crystalDrills,
+      pickaxeLevel: this.pickaxeLevel, minerUpgradeLevel: this.minerUpgradeLevel,
+      production: this.getProductionPerSecond(), crystals: this.crystals };
+  }
+
   updateShopUI() {
     const costs = this.getCosts();
     const production = this.getProductionPerSecond();
+    const ja = this.language === 'ja';
     const configs = {
-      autoMiner: {
-        title: `AUTO MINER · ${costs.autoMiner}`,
-        details: `OWNED: ${this.autoMiners}  /  +1 BASE SEC`,
-      },
-      crystalDrill: {
-        title: `CRYSTAL DRILL · ${costs.crystalDrill}`,
-        details: `OWNED: ${this.crystalDrills}  /  +5 SEC`,
-      },
-      pickaxe: {
-        title: `PICKAXE UPGRADE · ${costs.pickaxe}`,
-        details: `POWER: +${1 + this.pickaxeLevel} PER CLICK`,
-      },
-      minerUpgrade: {
-        title: `MINER UPGRADE · ${costs.minerUpgrade}`,
-        details: `AUTO MINER: +${1 + this.minerUpgradeLevel} EACH / SEC`,
-      },
+      autoMiner: { title: `${ja ? '自動採掘機' : 'AUTO MINER'} · ${costs.autoMiner}`, details: `${ja ? '所持' : 'OWNED'}: ${this.autoMiners}  /  +1 ${ja ? '個/秒' : 'BASE SEC'}` },
+      crystalDrill: { title: `${ja ? 'クリスタルドリル' : 'CRYSTAL DRILL'} · ${costs.crystalDrill}`, details: `${ja ? '所持' : 'OWNED'}: ${this.crystalDrills}  /  +5 ${ja ? '個/秒' : 'SEC'}` },
+      pickaxe: { title: `${ja ? 'ツルハシ強化' : 'PICKAXE UPGRADE'} · ${costs.pickaxe}`, details: `${ja ? 'クリック威力' : 'POWER'}: +${1 + this.pickaxeLevel} ${ja ? '個' : 'PER CLICK'}` },
+      minerUpgrade: { title: `${ja ? '採掘機強化' : 'MINER UPGRADE'} · ${costs.minerUpgrade}`, details: `${ja ? '自動採掘機1台あたり' : 'AUTO MINER'}: +${1 + this.minerUpgradeLevel} ${ja ? '個/秒' : 'EACH / SEC'}` },
     };
 
     for (const [type, config] of Object.entries(configs)) {
@@ -359,7 +407,7 @@ class GameScene extends Phaser.Scene {
       title.setColor(canAfford ? '#ffffff' : '#c4d3e5');
     }
 
-    this.productionText?.setText(`TOTAL PRODUCTION  +${production} CRYSTALS / SEC`);
+    this.productionText?.setText(this.language === 'ja' ? `生産量  +${production} 個 / 秒` : `TOTAL PRODUCTION  +${production} CRYSTALS / SEC`);
   }
 
   createCrystalTexture() {
@@ -400,6 +448,9 @@ class GameScene extends Phaser.Scene {
   collectCrystal(pointer) {
     const amount = 1 + this.pickaxeLevel;
     this.crystals += amount;
+    this.stats.manualMines += 1;
+    this.stats.crystalsEarned += amount;
+    this.playSound('mine');
     this.updateResourceDisplay();
     this.updateShopUI();
     this.saveGameState();
