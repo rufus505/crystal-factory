@@ -74,7 +74,9 @@ class GameScene extends Phaser.Scene {
       letterSpacing: 1,
     }).setOrigin(0.5);
 
-    this.input.keyboard?.on('keydown-SPACE', () => {
+    this.input.keyboard?.on('keydown-SPACE', (event) => {
+      // Prevent the browser from scrolling the page when Space is used to mine.
+      event.preventDefault();
       this.collectCrystal({ x: width / 2, y: height / 2 + 18 });
     });
   }
