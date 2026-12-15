@@ -165,7 +165,7 @@ class GameScene extends Phaser.Scene {
       if (!rawSave) return;
 
       const save = JSON.parse(rawSave);
-      if (![1, 2, 3].includes(save?.version)) return;
+      if (![1, 2, 3, 4].includes(save?.version)) return;
 
       const fields = {
         crystals: Number(save.crystals ?? 0),
@@ -451,6 +451,13 @@ class GameScene extends Phaser.Scene {
     this.stats.manualMines += 1;
     this.stats.crystalsEarned += amount;
     this.playSound('mine');
+    for (let i = 0; i < 7; i += 1) {
+      const spark = this.add.circle(pointer.x, pointer.y, Phaser.Math.Between(2, 4), 0x8be8ff).setDepth(5);
+      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const distance = Phaser.Math.Between(24, 58);
+      this.tweens.add({ targets: spark, x: pointer.x + Math.cos(angle) * distance, y: pointer.y + Math.sin(angle) * distance,
+        alpha: 0, scale: 0.2, duration: 380, onComplete: () => spark.destroy() });
+    }
     this.updateResourceDisplay();
     this.updateShopUI();
     this.saveGameState();
@@ -491,6 +498,64 @@ const game = new Phaser.Game({
   },
   scene: [GameScene],
 });
+
+const scene = game.scene.getScene('GameScene');
+const languageButton = document.querySelector('#language-toggle');
+const soundButton = document.querySelector('#sound-toggle');
+const statsButton = document.querySelector('#stats-toggle');
+const statsPanel = document.querySelector('#stats-panel');
+const statsContent = document.querySelector('#stats-content');
+const closeStats = document.querySelector('#stats-close');
+
+function updateToolbarLabels() {
+  const ja = scene.language === 'ja';
+  languageButton.textContent = ja ? 'Language: 日本語' : 'Language: English';
+  soundButton.textContent = scene.soundEnabled ? (ja ? '効果音: ON' : 'Sound: ON') : (ja ? '効果音: OFF' : 'Sound: OFF');
+  statsButton.textContent = ja ? '統計' : 'Statistics';
+  document.documentElement.lang = scene.language;
+  document.querySelector('.game-hint').textContent = ja
+    ? '結晶をクリックして資源を集め、施設を拡張しよう'
+    : 'Click crystals, collect resources, and expand your factory.';
+  document.querySelector('footer').textContent = ja ? 'PHASE 06 · GAME POLISH' : 'PHASE 06 · GAME POLISH';
+}
+
+languageButton.addEventListener('click', () => {
+  scene.language = scene.language === 'ja' ? 'en' : 'ja';
+  localStorage.setItem('crystal-factory-language', scene.language);
+  scene.refreshLanguage();
+  updateToolbarLabels();
+});
+soundButton.addEventListener('click', () => {
+  scene.soundEnabled = !scene.soundEnabled;
+  localStorage.setItem('crystal-factory-sound', scene.soundEnabled ? 'on' : 'off');
+  updateToolbarLabels();
+  if (scene.soundEnabled) scene.playSound('mine');
+});
+statsButton.addEventListener('click', () => {
+  const data = scene.getStatistics();
+  const ja = scene.language === 'ja';
+  const rows = ja ? [
+    ['手動採掘回数', data.manualMines], ['総獲得クリスタル', data.crystalsEarned.toLocaleString()],
+    ['施設購入数', data.facilitiesBought], ['アップグレード回数', data.upgradesBought],
+    ['プレイ時間', `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`],
+    ['自動採掘機', data.autoMiners], ['クリスタルドリル', data.crystalDrills],
+    ['ツルハシ強化レベル', data.pickaxeLevel], ['採掘機強化レベル', data.minerUpgradeLevel],
+    ['毎秒生産量', `${data.production} / sec`], ['現在の所持数', data.crystals.toLocaleString()],
+  ] : [
+    ['Manual mines', data.manualMines], ['Total crystals earned', data.crystalsEarned.toLocaleString()],
+    ['Facilities purchased', data.facilitiesBought], ['Upgrades purchased', data.upgradesBought],
+    ['Play time', `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`],
+    ['Auto Miners', data.autoMiners], ['Crystal Drills', data.crystalDrills],
+    ['Pickaxe level', data.pickaxeLevel], ['Miner upgrade level', data.minerUpgradeLevel],
+    ['Production per second', data.production], ['Current crystals', data.crystals.toLocaleString()],
+  ];
+  statsContent.innerHTML = rows.map(([label, value]) => `<div class="stat-row"><span>${label}</span><strong>${value}</strong></div>`).join('');
+  document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
+  statsPanel.hidden = false;
+});
+closeStats.addEventListener('click', () => { statsPanel.hidden = true; });
+statsPanel.addEventListener('click', (event) => { if (event.target === statsPanel) statsPanel.hidden = true; });
+updateToolbarLabels();
 
 window.addEventListener('beforeunload', () => {
   game.scene.getScene('GameScene')?.saveGameState();
