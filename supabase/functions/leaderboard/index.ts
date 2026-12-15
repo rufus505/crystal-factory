@@ -122,7 +122,7 @@ async function getLeaderboard(body: Record<string, unknown>) {
     "leaderboard_players?select=guest_id,player_name,total_crystals&order=total_crystals.desc,updated_at.asc&limit=50",
   );
   const topRows = await topResponse.json();
-  let self = null;
+  let self: { rank: number; totalCrystals: number } | null = null;
 
   if (guestId) {
     const selfResponse = await databaseRequest(
