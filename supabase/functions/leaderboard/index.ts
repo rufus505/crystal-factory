@@ -1,4 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import {
+  createFixedWindowRateLimiter,
+  isUuid,
+  validatePlayerName,
+  validateScore,
+} from "../../../src/leaderboard-validation.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
