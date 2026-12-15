@@ -62,7 +62,7 @@ function rateLimitResponse(retryAfterSeconds: number) {
 }
 
 async function syncPlayer(body: Record<string, unknown>) {
-  const guestId = body.guestId;
+  const guestId = body.guestId as string;
   const playerName = validatePlayerName(body.playerName);
   const totalCrystals = body.totalCrystals;
   if (!isUuid(guestId) || !playerName || !validateScore(totalCrystals)) {
@@ -125,7 +125,7 @@ async function syncPlayer(body: Record<string, unknown>) {
 
 
 async function getLeaderboard(body: Record<string, unknown>) {
-  const guestId = isUuid(body.guestId) ? body.guestId : null;
+  const guestId = isUuid(body.guestId) ? body.guestId as string : null;
   const topResponse = await databaseRequest(
     "leaderboard_players?select=guest_id,player_name,total_crystals&order=total_crystals.desc,updated_at.asc&limit=50",
   );
