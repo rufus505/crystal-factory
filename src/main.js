@@ -19,7 +19,9 @@ class GameScene extends Phaser.Scene {
     this.offlineReward = 0;
     this.pendingOfflineSavedAt = null;
     this.saveKey = 'crystal-factory-save-v1';
+    this.backupSaveKey = `${this.saveKey}-backup`;
     this.saveAvailable = true;
+    this.saveRecovered = false;
     this.stats = { manualMines: 0, crystalsEarned: 0, facilitiesBought: 0, upgradesBought: 0, playSeconds: 0 };
     this.language = localStorage.getItem('crystal-factory-language') || 'ja';
     this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
@@ -225,46 +227,115 @@ class GameScene extends Phaser.Scene {
     if (this.offlineElapsedSeconds > 0) this.showOfflineReward();
   }
 
+  getSaveChecksum(save) {
+    // A lightweight corruption check, not a cryptographic anti-cheat signature.
+    const payload = JSON.stringify({
+      version: save.version,
+      revision: save.revision,
+      crystals: save.crystals,
+      autoMiners: save.autoMiners,
+      pickaxeLevel: save.pickaxeLevel,
+      minerUpgradeLevel: save.minerUpgradeLevel,
+      lastPlayedAt: save.lastPlayedAt,
+      offlineProductionPerSecond: save.offlineProductionPerSecond,
+      savedAt: save.savedAt,
+      stats: save.stats,
+    });
+    let hash = 0x811c9dc5;
+    for (let index = 0; index < payload.length; index += 1) {
+      hash ^= payload.charCodeAt(index);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  }
+
+  parseAndValidateSave(rawSave) {
+    const save = JSON.parse(rawSave);
+    if (![1, 2, 3, 4, 5, 6].includes(save?.version)) return null;
+
+    const fields = {
+      crystals: Number(save.crystals ?? 0),
+      autoMiners: Number(save.autoMiners ?? 0),
+      legacyCrystalDrills: Number(save.crystalDrills ?? 0),
+      pickaxeLevel: Number(save.pickaxeLevel ?? 0),
+      minerUpgradeLevel: Number(save.minerUpgradeLevel ?? 0),
+    };
+    const limits = {
+      crystals: 1e12,
+      autoMiners: 1e6,
+      legacyCrystalDrills: 1e6,
+      pickaxeLevel: 10000,
+      minerUpgradeLevel: 10000,
+    };
+    if (Object.entries(fields).some(([key, value]) =>
+      !Number.isSafeInteger(value) || value < 0 || value > limits[key]
+    )) return null;
+
+    const stats = {};
+    for (const key of Object.keys(this.stats)) {
+      const value = Number(save.stats?.[key] ?? 0);
+      if (!Number.isSafeInteger(value) || value < 0 || value > 1e12) return null;
+      stats[key] = value;
+    }
+
+    if (save.version >= 6) {
+      if (!Number.isSafeInteger(save.revision) || save.revision < 1 ||
+          typeof save.checksum !== 'string' ||
+          this.getSaveChecksum(save) !== save.checksum) return null;
+    }
+
+    const autoMiners = Math.floor(fields.autoMiners + fields.legacyCrystalDrills * 5);
+    if (!Number.isSafeInteger(autoMiners) || autoMiners > 1e6) return null;
+
+    return { ...save, fields, stats, autoMiners };
+  }
+
+  applySave(save) {
+    const { fields } = save;
+    this.saveRevision = Number.isSafeInteger(save.revision) ? save.revision : 0;
+    this.crystals = Math.floor(fields.crystals);
+    // Legacy saves: convert each Crystal Drill into five Auto Miners.
+    this.autoMiners = save.autoMiners;
+    this.pickaxeLevel = Math.floor(fields.pickaxeLevel);
+    this.minerUpgradeLevel = Math.floor(fields.minerUpgradeLevel);
+    this.stats = { ...this.stats, ...save.stats };
+
+    const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
+    const currentProduction = this.getProductionPerSecond();
+    const savedProduction = Number(save.offlineProductionPerSecond ?? currentProduction);
+    if (Number.isFinite(savedAt) && savedAt > 0 &&
+        Number.isFinite(savedProduction) && savedProduction >= 0) {
+      const elapsed = Math.max(0, Math.floor((Date.now() - savedAt) / 1000));
+      this.offlineElapsedSeconds = Math.min(elapsed, 24 * 60 * 60);
+      // Never let a stale or edited save claim a production rate above the owned facilities.
+      this.offlineProductionPerSecond = Math.min(savedProduction, currentProduction);
+      this.pendingOfflineSavedAt = savedAt;
+      this.offlineReward = Math.floor(this.offlineElapsedSeconds * this.offlineProductionPerSecond);
+      this.isOfflineRewardPending = this.offlineElapsedSeconds > 0;
+    }
+  }
+
   loadGameState() {
     try {
-      const rawSave = window.localStorage.getItem(this.saveKey);
-      if (!rawSave) return;
+      const primaryRaw = window.localStorage.getItem(this.saveKey);
+      const backupRaw = window.localStorage.getItem(this.backupSaveKey);
+      let save = null;
 
-      const save = JSON.parse(rawSave);
-      if (![1, 2, 3, 4, 5].includes(save?.version)) return;
-
-      const fields = {
-        crystals: Number(save.crystals ?? 0),
-        autoMiners: Number(save.autoMiners ?? 0),
-        legacyCrystalDrills: Number(save.crystalDrills ?? 0),
-        pickaxeLevel: Number(save.pickaxeLevel ?? 0),
-        minerUpgradeLevel: Number(save.minerUpgradeLevel ?? 0),
-      };
-
-      if (Object.values(fields).some((value) => !Number.isFinite(value) || value < 0)) return;
-
-      this.crystals = Math.floor(fields.crystals);
-      // Legacy saves: convert each Crystal Drill into five Auto Miners.
-      this.autoMiners = Math.floor(fields.autoMiners + fields.legacyCrystalDrills * 5);
-      this.pickaxeLevel = Math.floor(fields.pickaxeLevel);
-      this.minerUpgradeLevel = Math.floor(fields.minerUpgradeLevel);
-      if (save.stats && typeof save.stats === 'object') {
-        for (const key of Object.keys(this.stats)) this.stats[key] = Math.max(0, Math.floor(Number(save.stats[key]) || 0));
+      if (primaryRaw) {
+        try { save = this.parseAndValidateSave(primaryRaw); } catch (error) { /* Try backup. */ }
       }
 
-      const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
-      const savedProduction = Number(save.offlineProductionPerSecond ?? (
-        this.autoMiners * (1 + this.minerUpgradeLevel)
-      ));
-      if (Number.isFinite(savedAt) && savedAt > 0 &&
-          Number.isFinite(savedProduction) && savedProduction >= 0) {
-        const elapsed = Math.max(0, Math.floor((Date.now() - savedAt) / 1000));
-        this.offlineElapsedSeconds = Math.min(elapsed, 24 * 60 * 60);
-        this.offlineProductionPerSecond = savedProduction;
-        this.pendingOfflineSavedAt = savedAt;
-        this.offlineReward = Math.floor(this.offlineElapsedSeconds * savedProduction);
-        this.isOfflineRewardPending = this.offlineElapsedSeconds > 0;
+      if (!save && backupRaw) {
+        try { save = this.parseAndValidateSave(backupRaw); } catch (error) { /* No usable backup. */ }
+        if (save) this.saveRecovered = true;
       }
+
+      if (!save) {
+        if (primaryRaw || backupRaw) this.saveAvailable = false;
+        return;
+      }
+
+      this.applySave(save);
     } catch (error) {
       this.saveAvailable = false;
     }
@@ -278,8 +349,10 @@ class GameScene extends Phaser.Scene {
       const savedProduction = this.isOfflineRewardPending
         ? this.offlineProductionPerSecond
         : this.getProductionPerSecond();
-      window.localStorage.setItem(this.saveKey, JSON.stringify({
-        version: 5,
+      const previousRaw = window.localStorage.getItem(this.saveKey);
+      const save = {
+        version: 6,
+        revision: (this.saveRevision || 0) + 1,
         crystals: this.crystals,
         autoMiners: this.autoMiners,
         pickaxeLevel: this.pickaxeLevel,
@@ -288,7 +361,17 @@ class GameScene extends Phaser.Scene {
         offlineProductionPerSecond: savedProduction,
         savedAt,
         stats: this.stats,
-      }));
+      };
+      save.checksum = this.getSaveChecksum(save);
+
+      // Keep the last known primary save as a recovery point before replacing it.
+      // When recovering from backup, do not overwrite that good backup with the corrupt primary.
+      if (previousRaw && !this.saveRecovered) {
+        window.localStorage.setItem(this.backupSaveKey, previousRaw);
+      }
+      window.localStorage.setItem(this.saveKey, JSON.stringify(save));
+      this.saveRevision = save.revision;
+      this.saveRecovered = false;
       this.saveAvailable = true;
     } catch (error) {
       this.saveAvailable = false;
@@ -360,8 +443,13 @@ class GameScene extends Phaser.Scene {
 
   updateSaveStatus() {
     if (!this.saveStatus) return;
-    this.saveStatus.setText(this.saveAvailable ? 'AUTO-SAVED LOCALLY' : 'SAVE UNAVAILABLE');
-    this.saveStatus.setColor(this.saveAvailable ? '#6f9aaf' : '#e7a16c');
+    const ja = this.language === 'ja';
+    this.saveStatus.setText(!this.saveAvailable
+      ? (ja ? 'セーブデータを読み込めません' : 'SAVE UNAVAILABLE')
+      : this.saveRecovered
+        ? (ja ? 'バックアップから復元しました' : 'RESTORED FROM BACKUP')
+        : (ja ? 'ローカルに自動保存' : 'AUTO-SAVED LOCALLY'));
+    this.saveStatus.setColor(this.saveAvailable ? (this.saveRecovered ? '#e7c16c' : '#6f9aaf') : '#e7a16c');
   }
 
   getCosts() {
@@ -444,7 +532,7 @@ class GameScene extends Phaser.Scene {
     this.storageHeader?.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
     this.crystalsLabel?.setText(ja ? 'クリスタル' : 'CRYSTALS');
     this.instructionsText?.setText(ja ? 'クリスタルをクリック / SPACEキーで採掘' : 'CLICK THE CRYSTAL  /  SPACE TO MINE');
-    this.saveStatus?.setText(ja ? 'ローカルに自動保存' : 'AUTO-SAVED LOCALLY');
+    this.updateSaveStatus();
     this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
     this.updateShopUI();
   }
