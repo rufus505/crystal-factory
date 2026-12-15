@@ -18,7 +18,7 @@ test('validates player names by trimmed Unicode character count', () => {
   assert.equal(validatePlayerName('クリスタル工場'), 'クリスタル工場');
   assert.equal(validatePlayerName(''), null);
   assert.equal(validatePlayerName('a'.repeat(21)), null);
-  assert.equal(validatePlayerName('bad\\nname'), null);
+  assert.equal(validatePlayerName('bad\nname'), null);
   assert.equal(validatePlayerName(123), null);
 });
 
