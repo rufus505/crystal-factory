@@ -12,12 +12,12 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 
 ## Overview
 
-**CRYSTAL FACTORY** is a browser-based incremental game. Start by mining crystals manually, then invest your resources in automated facilities and upgrades. Your progress is saved locally, and your factory can continue producing crystals while you are away.
+**CRYSTAL FACTORY** is a browser-based incremental game. Start by mining crystals manually, then invest your resources in Auto Miners and upgrades. Your progress is saved locally, and your factory can continue producing crystals while you are away.
 
 ## Features
 
 - **Manual mining** — Click or tap the crystal, or press `Space`, to collect resources.
-- **Automated production** — Purchase Auto Miners and Crystal Drills to generate crystals over time.
+- **Automated production** — Purchase Auto Miners and upgrade them to generate crystals over time.
 - **Facilities and upgrades** — Expand production and improve the amount gained from each click.
 - **Save system** — Automatically save and restore progress using the browser's local storage.
 - **Offline rewards** — Receive production accumulated while away, based on the saved production rate. Offline rewards are capped at 24 hours and must be collected.
@@ -93,6 +93,10 @@ npm run build
 npm run preview
 ```
 
+## Save Data Migration
+
+Older saves are migrated automatically. Each previously owned Crystal Drill is converted into five Auto Miners, consolidating the facility while carrying over its base production contribution. The save format is upgraded automatically when the game is saved.
+
 ## Save Data and Privacy
 
 Game progress and preferences are stored in the browser's `localStorage` on the device being used. The game does not currently use an account-based save system or cloud synchronization. Clearing the browser's site data or switching browsers/devices may remove or separate saved progress.
@@ -127,12 +131,12 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 
 ## ゲーム概要
 
-最初はクリスタルをクリックして手動で採掘します。集めたクリスタルを使って自動採掘機やクリスタルドリルを購入し、生産力を高めていきます。プレイデータはブラウザ内に保存され、離れている間にも一定時間分の報酬を獲得できます。
+最初はクリスタルをクリックして手動で採掘します。集めたクリスタルを使って自動採掘機を購入・強化し、生産力を高めていきます。プレイデータはブラウザ内に保存され、離れている間にも一定時間分の報酬を獲得できます。
 
 ## 主な機能
 
 - **手動採掘** — クリスタルをクリック・タップ、または `Space` キーで採掘
-- **自動生産** — 自動採掘機とクリスタルドリルによる資源生産
+- **自動生産** — 自動採掘機による資源生産。強化によって生産力を高められます。
 - **施設・アップグレード** — 生産施設の購入や採掘能力の強化
 - **自動セーブ** — ブラウザのLocal Storageに進行状況を保存
 - **オフライン報酬** — 最後に保存された生産量をもとに、最大24時間分の報酬を計算
@@ -207,6 +211,10 @@ npm run build
 ```bash
 npm run preview
 ```
+
+## セーブデータの移行
+
+旧バージョンのセーブデータは自動的に移行されます。以前に所持していたクリスタルドリル1台は自動採掘機5台に変換され、施設を統合しながら基本生産力を引き継ぎます。ゲームの保存時に新しいセーブ形式へ更新されます。
 
 ## セーブデータについて
 
