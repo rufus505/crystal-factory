@@ -59,7 +59,7 @@ class GameScene extends Phaser.Scene {
       stars.fillRect(x, y, 2, 2);
     }
 
-    this.add.text(width / 2, 42, 'CRYSTAL STORAGE', {
+    this.storageHeader = this.add.text(width / 2, 42, 'CRYSTAL STORAGE', {
       fontFamily: 'monospace',
       fontSize: '14px',
       color: '#91a4bd',
@@ -242,36 +242,37 @@ class GameScene extends Phaser.Scene {
 
   showOfflineReward() {
     const { width, height } = this.scale;
+    const ja = this.language === 'ja';
     const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x050b14, 0.88)
       .setDepth(100)
       .setInteractive();
     const panel = this.add.rectangle(width / 2, height / 2, 440, 310, 0x17283d)
       .setStrokeStyle(2, 0x4c9bc8)
       .setDepth(101);
-    const heading = this.add.text(width / 2, height / 2 - 122, 'OFFLINE REWARDS', {
+    const heading = this.add.text(width / 2, height / 2 - 122, ja ? 'オフライン報酬' : 'OFFLINE REWARDS', {
       fontFamily: 'monospace', fontSize: '23px', color: '#e8f6ff',
       fontStyle: 'bold', letterSpacing: 2,
     }).setOrigin(0.5).setDepth(102);
-    const subtitle = this.add.text(width / 2, height / 2 - 88, 'YOUR FACTORY NEVER SLEEPS', {
+    const subtitle = this.add.text(width / 2, height / 2 - 88, ja ? '工場は稼働を続けていました' : 'YOUR FACTORY NEVER SLEEPS', {
       fontFamily: 'monospace', fontSize: '10px', color: '#91a4bd', letterSpacing: 1,
     }).setOrigin(0.5).setDepth(102);
     const elapsed = this.add.text(width / 2, height / 2 - 42,
-      `OFFLINE TIME  ${this.formatOfflineDuration(this.offlineElapsedSeconds)}`, {
+      `${ja ? '経過時間' : 'OFFLINE TIME'}  ${this.formatOfflineDuration(this.offlineElapsedSeconds)}`, {
         fontFamily: 'monospace', fontSize: '14px', color: '#c4d8ed',
       }).setOrigin(0.5).setDepth(102);
     const rate = this.add.text(width / 2, height / 2 - 10,
-      `PRODUCTION  +${this.offlineProductionPerSecond} / SEC`, {
+      `${ja ? '生産量' : 'PRODUCTION'}  +${this.offlineProductionPerSecond} / ${ja ? '秒' : 'SEC'}`, {
         fontFamily: 'monospace', fontSize: '12px', color: '#83b8d9',
       }).setOrigin(0.5).setDepth(102);
     const reward = this.add.text(width / 2, height / 2 + 42,
-      `+${this.offlineReward.toLocaleString()} CRYSTALS`, {
+      `+${this.offlineReward.toLocaleString()} ${ja ? 'クリスタル' : 'CRYSTALS'}`, {
         fontFamily: 'monospace', fontSize: '25px', color: '#8bdcff', fontStyle: 'bold',
       }).setOrigin(0.5).setDepth(102);
     const button = this.add.rectangle(width / 2, height / 2 + 112, 230, 44, 0x23577b)
       .setStrokeStyle(1, 0x78c9ed)
       .setInteractive({ useHandCursor: true })
       .setDepth(102);
-    const buttonText = this.add.text(width / 2, height / 2 + 112, 'COLLECT REWARDS', {
+    const buttonText = this.add.text(width / 2, height / 2 + 112, ja ? '報酬を受け取る' : 'COLLECT REWARDS', {
       fontFamily: 'monospace', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0.5).setDepth(103);
     button.on('pointerdown', () => {
@@ -374,8 +375,7 @@ class GameScene extends Phaser.Scene {
 
   refreshLanguage() {
     const ja = this.language === 'ja';
-    const header = this.children.list.find((item) => item.type === 'Text' && item.text === 'CRYSTAL STORAGE');
-    if (header) header.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
+    this.storageHeader?.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
     this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
     this.updateShopUI();
   }
