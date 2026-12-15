@@ -657,16 +657,16 @@ class GameScene extends Phaser.Scene {
     const ja = this.language === 'ja';
     const configs = {
       autoMiner: {
-        title: `${ja ? '自動採掘機' : 'AUTO MINER'} · `${costs.autoMiner.toLocaleString()}`,
-        details: `${ja ? '所持' : 'OWNED'}: `${this.autoMiners}  /  `${ja ? '購入後' : 'NEXT'}: +`${1 + this.minerUpgradeLevel} `${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
+        title: `${ja ? '自動採掘機' : 'AUTO MINER'} · ${costs.autoMiner.toLocaleString()}`,
+        details: `${ja ? '所持' : 'OWNED'}: ${this.autoMiners} / ${ja ? '購入後' : 'NEXT'}: +${1 + this.minerUpgradeLevel} ${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
       },
       pickaxe: {
-        title: `${ja ? 'ツルハシ強化' : 'PICKAXE UPGRADE'} · `${costs.pickaxe.toLocaleString()}`,
-        details: `${ja ? 'クリック威力' : 'POWER'}: +`${1 + this.pickaxeLevel}  /  `${ja ? '次' : 'NEXT'}: +`${2 + this.pickaxeLevel} `${ja ? '個' : 'PER CLICK'}`,
+        title: `${ja ? 'ツルハシ強化' : 'PICKAXE UPGRADE'} · ${costs.pickaxe.toLocaleString()}`,
+        details: `${ja ? 'クリック威力' : 'POWER'}: +${1 + this.pickaxeLevel} / ${ja ? '次' : 'NEXT'}: +${2 + this.pickaxeLevel} ${ja ? '個' : 'PER CLICK'}`,
       },
       minerUpgrade: {
-        title: `${ja ? '採掘機強化' : 'AUTO MINER UPGRADE'} · `${costs.minerUpgrade.toLocaleString()}`,
-        details: `${ja ? '1台あたり' : 'EACH MINER'}: +`${1 + this.minerUpgradeLevel} / `${ja ? '強化後' : 'AFTER'}: +`${2 + this.minerUpgradeLevel} `${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
+        title: `${ja ? '採掘機強化' : 'AUTO MINER UPGRADE'} · ${costs.minerUpgrade.toLocaleString()}`,
+        details: `${ja ? '1台あたり' : 'EACH MINER'}: +${1 + this.minerUpgradeLevel} / ${ja ? '強化後' : 'AFTER'}: +${2 + this.minerUpgradeLevel} ${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
       },
     };
 
