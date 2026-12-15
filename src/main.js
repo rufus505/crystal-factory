@@ -5,6 +5,7 @@ class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
     this.crystals = 0;
+    this.autoMiners = 0;
   }
 
   create() {
@@ -44,7 +45,7 @@ class GameScene extends Phaser.Scene {
 
     this.createCrystalTexture();
 
-    const crystal = this.add.image(width / 2, height / 2 + 18, 'crystal')
+    const crystal = this.add.image(width / 2, height / 2 - 2, 'crystal')
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
 
@@ -60,25 +61,98 @@ class GameScene extends Phaser.Scene {
       });
     });
 
-    this.add.text(width / 2, height - 52, 'CLICK TO MINE', {
-      fontFamily: 'monospace',
-      fontSize: '13px',
-      color: '#9bb8d9',
-      letterSpacing: 3,
-    }).setOrigin(0.5);
+    this.createFacilityButton(width / 2, height - 105);
 
-    this.add.text(width / 2, height - 25, '1 CLICK  =  1 CRYSTAL', {
+    this.add.text(width / 2, height - 30, 'CLICK THE CRYSTAL  /  SPACE TO MINE', {
       fontFamily: 'monospace',
-      fontSize: '10px',
-      color: '#64758d',
+      fontSize: '11px',
+      color: '#71849e',
       letterSpacing: 1,
     }).setOrigin(0.5);
 
     this.input.keyboard?.on('keydown-SPACE', (event) => {
       // Prevent the browser from scrolling the page when Space is used to mine.
       event.preventDefault();
-      this.collectCrystal({ x: width / 2, y: height / 2 + 18 });
+      this.collectCrystal({ x: width / 2, y: height / 2 - 2 });
     });
+
+    // Each owned Auto Miner produces one crystal per second.
+    this.time.addEvent({
+      delay: 1000,
+      loop: true,
+      callback: () => {
+        if (this.autoMiners > 0) {
+          this.crystals += this.autoMiners;
+          this.updateResourceDisplay();
+          this.updateFacilityUI();
+        }
+      },
+    });
+
+    this.updateFacilityUI();
+  }
+
+  createFacilityButton(x, y) {
+    this.facilityButton = this.add.rectangle(x, y, 270, 66, 0x18334f)
+      .setStrokeStyle(2, 0x3b82b8)
+      .setInteractive({ useHandCursor: true });
+
+    this.facilityTitle = this.add.text(x, y - 10, '', {
+      fontFamily: 'monospace',
+      fontSize: '13px',
+      color: '#e8f6ff',
+      fontStyle: 'bold',
+    }).setOrigin(0.5);
+
+    this.facilityDetails = this.add.text(x, y + 12, '', {
+      fontFamily: 'monospace',
+      fontSize: '10px',
+      color: '#9bb8d9',
+    }).setOrigin(0.5);
+
+    this.facilityButton.on('pointerdown', () => this.buyAutoMiner());
+    this.facilityTitle.setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.buyAutoMiner());
+    this.facilityDetails.setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.buyAutoMiner());
+  }
+
+  getAutoMinerCost() {
+    return Math.floor(10 * Math.pow(1.5, this.autoMiners));
+  }
+
+  buyAutoMiner() {
+    const cost = this.getAutoMinerCost();
+    if (this.crystals < cost) return;
+
+    this.crystals -= cost;
+    this.autoMiners += 1;
+    this.updateResourceDisplay();
+    this.updateFacilityUI();
+
+    this.tweens.add({
+      targets: this.facilityButton,
+      scaleX: 1.03,
+      scaleY: 1.06,
+      duration: 80,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+    });
+  }
+
+  updateResourceDisplay() {
+    this.counter.setText(this.crystals.toLocaleString());
+  }
+
+  updateFacilityUI() {
+    const cost = this.getAutoMinerCost();
+    const canAfford = this.crystals >= cost;
+
+    this.facilityTitle.setText(`BUY AUTO MINER  ·  ${cost} CRYSTALS`);
+    this.facilityDetails.setText(`OWNED: ${this.autoMiners}    ·    +${this.autoMiners} / SEC`);
+    this.facilityButton.setFillStyle(canAfford ? 0x204d70 : 0x18334f);
+    this.facilityButton.setStrokeStyle(2, canAfford ? 0x62c7ec : 0x3b82b8);
+    this.facilityTitle.setColor(canAfford ? '#ffffff' : '#c4d3e5');
   }
 
   createCrystalTexture() {
@@ -134,7 +208,8 @@ class GameScene extends Phaser.Scene {
 
   collectCrystal(pointer) {
     this.crystals += 1;
-    this.counter.setText(String(this.crystals));
+    this.updateResourceDisplay();
+    this.updateFacilityUI();
 
     const popup = this.add.text(pointer.x, pointer.y - 18, '+1', {
       fontFamily: 'monospace',
