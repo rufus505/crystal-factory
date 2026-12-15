@@ -133,7 +133,7 @@ class GameScene extends Phaser.Scene {
       if (!rawSave) return;
 
       const save = JSON.parse(rawSave);
-      if (![1, 2].includes(save?.version)) return;
+      if (![1, 2, 3].includes(save?.version)) return;
 
       const fields = {
         crystals: Number(save.crystals ?? 0),
