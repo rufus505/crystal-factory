@@ -18,6 +18,7 @@
         <button id="sound-toggle" type="button">効果音: ON</button>
         <button id="stats-toggle" type="button">統計</button>
         <button id="badges-toggle" type="button">バッジ</button>
+        <button id="leaderboard-toggle" type="button">ランキング</button>
       </nav>
       <section class="game-shell" aria-label="Crystal Factory game">
         <div id="game-root"></div>
@@ -35,7 +36,24 @@
           <div id="badges-content" class="badges-content"></div>
         </div>
       </section>
-      <footer>PHASE 08 <span>·</span> ACHIEVEMENTS</footer>
+      <section id="profile-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="profile-title">
+        <form id="profile-form" class="stats-card profile-card">
+          <h2 id="profile-title">プレイヤー登録</h2>
+          <p id="profile-description">ランキングに表示する名前を入力してください（1〜20文字）。</p>
+          <input id="profile-name" type="text" maxlength="20" minlength="1" autocomplete="nickname" required />
+          <p id="profile-error" class="leaderboard-status is-error" aria-live="polite"></p>
+          <div class="leaderboard-actions"><button id="profile-save" type="submit">保存して参加</button><button id="profile-cancel" type="button">キャンセル</button></div>
+        </form>
+      </section>
+      <section id="leaderboard-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="leaderboard-title">
+        <div class="stats-card leaderboard-card">
+          <div class="stats-heading"><div><h2 id="leaderboard-title">オンラインランキング</h2><p class="player-name-line"><span>PLAYER</span> <strong id="player-name-label">---</strong></p></div><button id="leaderboard-close" type="button" aria-label="閉じる">×</button></div>
+          <div class="leaderboard-actions"><button id="leaderboard-refresh" type="button">更新</button><button id="leaderboard-edit" type="button">名前を変更</button></div>
+          <p id="leaderboard-status" class="leaderboard-status" aria-live="polite"></p>
+          <div id="leaderboard-content" class="leaderboard-content"></div>
+        </div>
+      </section>
+      <footer>PHASE 09 <span>·</span> ONLINE LEADERBOARD</footer>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>
