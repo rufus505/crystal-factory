@@ -102,6 +102,8 @@ class GameScene extends Phaser.Scene {
           this.crystals += this.autoMiners;
           this.updateResourceDisplay();
           this.updateFacilityUI();
+          // Persist passive production immediately so a reload cannot lose recent income.
+          this.saveGameState();
         }
       },
     });
