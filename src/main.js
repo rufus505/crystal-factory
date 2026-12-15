@@ -66,6 +66,13 @@ class GameScene extends Phaser.Scene {
       });
     });
 
+    this.productionText = this.add.text(width / 2, 322, 'TOTAL PRODUCTION  +0 CRYSTALS / SEC', {
+      fontFamily: 'monospace',
+      fontSize: '10px',
+      color: '#83b8d9',
+      letterSpacing: 1,
+    }).setOrigin(0.5);
+
     this.createShopButton(260, 365, 'autoMiner', 250, 62);
     this.createShopButton(540, 365, 'crystalDrill', 250, 62);
     this.createShopButton(260, 438, 'pickaxe', 250, 62);
