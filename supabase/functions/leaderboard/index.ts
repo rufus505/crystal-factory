@@ -141,6 +141,7 @@ async function getLeaderboard(body: Record<string, unknown>) {
     }
   }
 
+  const champion = topRows[0] ?? null;
   return jsonResponse({
     top: topRows.map((row: Record<string, unknown>) => ({
       playerName: row.player_name,
@@ -148,6 +149,11 @@ async function getLeaderboard(body: Record<string, unknown>) {
       isYou: guestId !== null && row.guest_id === guestId,
     })),
     self,
+    worldChampion: champion ? {
+      playerName: champion.player_name,
+      totalCrystals: Number(champion.total_crystals),
+    } : null,
+    isWorldChampion: guestId !== null && champion?.guest_id === guestId,
   });
 }
 

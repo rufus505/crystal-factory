@@ -142,6 +142,16 @@ footer span { padding: 0 8px; color: #3b82b8; }
   background:radial-gradient(circle,#294e70,#10243a);
   box-shadow:0 0 18px rgba(91,190,235,.16);
 }
+.badge-card.world-champion { border-color:#725d32; }
+.badge-card.world-champion.unlocked {
+  border-color:#d8aa45;
+  background:linear-gradient(135deg,#49391d,#1b2b3d);
+}
+.badge-card.world-champion.unlocked .badge-emblem {
+  border-color:#f2c75d;
+  background:radial-gradient(circle,#8b6828,#302314);
+  box-shadow:0 0 22px rgba(242,199,93,.28);
+}
 .badge-info { min-width:0; }
 .badge-info strong { display:block; color:#e8f6ff; font:700 11px/1.5 monospace; }
 .badge-info p { margin:4px 0; color:#9bb8d9; font-size:10px; line-height:1.5; }

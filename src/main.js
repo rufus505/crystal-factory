@@ -3,6 +3,7 @@ import './style.css';
 import { createLeaderboardClient } from './leaderboard.js';
 
 let leaderboardClient = null;
+let worldChampionStatus = null;
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -693,19 +694,34 @@ const badgesContent = document.querySelector('#badges-content');
 const badgesCount = document.querySelector('#badges-count');
 const closeBadges = document.querySelector('#badges-close');
 
+document.addEventListener('crystal-factory-world-champion-updated', (event) => {
+  worldChampionStatus = typeof event.detail?.isWorldChampion === 'boolean'
+    ? event.detail.isWorldChampion
+    : null;
+  if (!badgesPanel.hidden) renderBadges();
+});
+
 function renderBadges() {
   if (!activeScene || !activeScene.sys.isActive()) return;
   const ja = getPreferredLanguage() === 'ja';
   const earned = activeScene.stats.crystalsEarned;
   const badges = activeScene.getBadges();
-  const unlocked = badges.filter((badge) => earned >= badge.threshold).length;
+  const championBadge = {
+    id: 'world-champion', icon: '👑',
+    nameJa: '世界王者', nameEn: 'WORLD CHAMPION',
+    descJa: '世界ランキング1位の間だけ有効。順位が変わると自動解除。',
+    descEn: 'Exclusive to the current global #1. Automatically removed when rank changes.',
+  };
+  const allBadges = [championBadge, ...badges];
+  const unlocked = badges.filter((badge) => earned >= badge.threshold).length + (worldChampionStatus === true ? 1 : 0);
   document.querySelector('#badges-title').textContent = ja ? 'バッジコレクション' : 'BADGE COLLECTION';
-  badgesCount.textContent = ja ? `${unlocked} / ${badges.length} 個獲得` : `${unlocked} / ${badges.length} UNLOCKED`;
+  badgesCount.textContent = ja ? `${unlocked} / ${allBadges.length} 個獲得` : `${unlocked} / ${allBadges.length} UNLOCKED`;
   badgesContent.replaceChildren();
-  for (const badge of badges) {
-    const isUnlocked = earned >= badge.threshold;
+  for (const badge of allBadges) {
+    const isWorldChampion = badge.id === 'world-champion';
+    const isUnlocked = isWorldChampion ? worldChampionStatus === true : earned >= badge.threshold;
     const card = document.createElement('article');
-    card.className = `badge-card ${isUnlocked ? 'unlocked' : 'locked'}`;
+    card.className = `badge-card ${isUnlocked ? 'unlocked' : 'locked'}${isWorldChampion ? ' world-champion' : ''}`;
     const emblem = document.createElement('div');
     emblem.className = 'badge-emblem';
     emblem.textContent = badge.icon;
@@ -717,7 +733,13 @@ function renderBadges() {
     const description = document.createElement('p');
     description.textContent = ja ? badge.descJa : badge.descEn;
     const requirement = document.createElement('small');
-    requirement.textContent = `${earned.toLocaleString()} / ${badge.threshold.toLocaleString()} ${ja ? '個' : 'CRYSTALS'}`;
+    requirement.textContent = isWorldChampion
+      ? (worldChampionStatus === true
+        ? (ja ? '現在の世界ランキング1位' : 'CURRENT GLOBAL #1')
+        : worldChampionStatus === null
+          ? (ja ? 'ランキング確認中' : 'CHECKING RANK')
+          : (ja ? '世界ランキング1位で獲得' : 'UNLOCK AT GLOBAL #1'))
+      : `${earned.toLocaleString()} / ${badge.threshold.toLocaleString()} ${ja ? '個' : 'CRYSTALS'}`;
     info.append(name, description, requirement);
     card.append(emblem, info);
     badgesContent.append(card);
@@ -726,6 +748,7 @@ function renderBadges() {
 function openBadges() {
   renderBadges();
   badgesPanel.hidden = false;
+  leaderboardClient?.refreshChampionStatus();
   badgesPanel.setAttribute('aria-hidden', 'false');
 }
 function hideBadges() {
@@ -753,7 +776,7 @@ function updateToolbarLabels() {
   document.querySelector('.game-hint').textContent = ja
     ? '結晶をクリックして資源を集め、施設を拡張しよう'
     : 'Click crystals, collect resources, and expand your factory.';
-  document.querySelector('footer').textContent = 'PHASE 08 · ACHIEVEMENTS';
+  document.querySelector('footer').textContent = 'PHASE 10 · WORLD CHAMPION';
   document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
 }
 

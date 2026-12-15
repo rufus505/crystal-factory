@@ -54,11 +54,36 @@ export function createLeaderboardClient() {
   let syncTimer = null;
   let syncInFlight = false;
   let pendingScore = null;
+  let worldChampionStatus = null;
 
   function setStatus(message, isError = false) {
     if (!leaderboardStatus) return;
     leaderboardStatus.textContent = message;
     leaderboardStatus.classList.toggle('is-error', isError);
+  }
+
+  function publishChampionStatus(data) {
+    worldChampionStatus = typeof data?.isWorldChampion === 'boolean'
+      ? data.isWorldChampion
+      : null;
+    document.dispatchEvent(new CustomEvent('crystal-factory-world-champion-updated', {
+      detail: { isWorldChampion: worldChampionStatus },
+    }));
+  }
+
+  async function refreshChampionStatus() {
+    if (!profile) {
+      publishChampionStatus({ isWorldChampion: false });
+      return false;
+    }
+    try {
+      const data = await callFunction({ action: 'leaderboard', guestId: profile.guestId });
+      publishChampionStatus(data);
+      return worldChampionStatus;
+    } catch (error) {
+      publishChampionStatus({ isWorldChampion: null });
+      return null;
+    }
   }
 
   function saveProfile(name) {
@@ -200,6 +225,7 @@ export function createLeaderboardClient() {
         action: 'leaderboard',
         guestId: profile?.guestId || null,
       });
+      publishChampionStatus(data);
       renderLeaderboard(data);
       setStatus(languageIsJapanese() ? '最新のランキングです。' : 'Leaderboard is up to date.');
     } catch (error) {
@@ -247,6 +273,12 @@ export function createLeaderboardClient() {
   });
   leaderboardRefresh.addEventListener('click', refreshLeaderboard);
   leaderboardEdit.addEventListener('click', openProfileEditor);
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') refreshChampionStatus();
+  }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshChampionStatus();
+  });
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -270,5 +302,7 @@ export function createLeaderboardClient() {
       queueScoreSync(totalCrystals);
     },
     refreshLanguage,
+    refreshChampionStatus,
+    isWorldChampion() { return worldChampionStatus === true; },
   };
 }
