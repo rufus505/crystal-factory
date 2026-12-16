@@ -5,21 +5,41 @@ loadingMessage.setAttribute('role', 'status');
 loadingMessage.textContent = 'ゲームを読み込んでいます…';
 gameRoot?.append(loadingMessage);
 
+let gameStarted = false;
+
 async function startGame() {
+  if (gameStarted || document.visibilityState === 'hidden') return;
+  gameStarted = true;
+
   try {
-    await import('./game.js');
+    const [{ default: Phaser }, { startGame: initializeGame }] = await Promise.all([
+      import('phaser'),
+      import('./game.js'),
+    ]);
+    initializeGame(Phaser);
   } catch (error) {
     console.error('Failed to load CRYSTAL FACTORY:', error);
     if (loadingMessage.isConnected) {
       loadingMessage.textContent = 'ゲームを読み込めませんでした。ページを再読み込みしてください。';
     }
-  } finally {
-    loadingMessage.remove();
+    gameStarted = false;
+    return;
+  }
+
+  loadingMessage.remove();
+}
+
+function scheduleGameStart() {
+  if (document.visibilityState === 'hidden') {
+    document.addEventListener('visibilitychange', scheduleGameStart, { once: true });
+    return;
+  }
+
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(startGame, { timeout: 1500 });
+  } else {
+    window.setTimeout(startGame, 0);
   }
 }
 
-if ('requestIdleCallback' in window) {
-  window.requestIdleCallback(startGame, { timeout: 1200 });
-} else {
-  window.setTimeout(startGame, 0);
-}
+scheduleGameStart();
