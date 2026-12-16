@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import './style.css';
 import {
   DAILY_MISSION_DEFINITIONS,
@@ -11,6 +10,7 @@ import {
   claimDailyAllClearReward,
 } from './daily-missions.js';
 
+export function startGame(Phaser) {
 let leaderboardClient = null;
 let worldChampionStatus = null;
 const MISSION_SHOP_ITEMS = [
@@ -1324,3 +1324,4 @@ window.addEventListener('beforeunload', () => {
   game.scene.getScene('GameScene')?.saveGameState();
   game.destroy(true);
 });
+}
