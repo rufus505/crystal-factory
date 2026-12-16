@@ -809,6 +809,23 @@ class GameScene extends Phaser.Scene {
     const costs = this.getCosts();
     const production = this.getProductionPerSecond();
     const ja = this.language === 'ja';
+    const affordability = Object.keys(costs)
+      .map((type) => this.crystals >= costs[type] ? '1' : '0')
+      .join('');
+    const stateSignature = [
+      this.language,
+      this.autoMiners,
+      this.pickaxeLevel,
+      this.minerUpgradeLevel,
+      costs.autoMiner,
+      costs.pickaxe,
+      costs.minerUpgrade,
+      production,
+      affordability,
+    ].join('|');
+    if (stateSignature === this.lastShopUiSignature) return;
+    this.lastShopUiSignature = stateSignature;
+
     const configs = {
       autoMiner: {
         title: `${ja ? '自動採掘機' : 'AUTO MINER'} · ${costs.autoMiner.toLocaleString()}`,
