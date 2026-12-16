@@ -929,6 +929,14 @@ function syncGameplayInputWithPanels() {
   if (activeScene.input.keyboard) activeScene.input.keyboard.enabled = !hasOpenPanel;
 }
 
+// Update the panel and restore Phaser input synchronously. The MutationObserver
+// remains a fallback for panels changed by other UI code.
+function setPanelVisibility(panel, visible) {
+  panel.hidden = !visible;
+  panel.setAttribute('aria-hidden', String(!visible));
+  syncGameplayInputWithPanels();
+}
+
 const panelInputObserver = new MutationObserver(syncGameplayInputWithPanels);
 document.querySelectorAll('.stats-backdrop').forEach((panel) => {
   panelInputObserver.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
@@ -1079,12 +1087,10 @@ function renderMissionShop() {
 }
 function openMissionShop() {
   renderMissionShop();
-  missionShopPanel.hidden = false;
-  missionShopPanel.setAttribute('aria-hidden', 'false');
+  setPanelVisibility(missionShopPanel, true);
 }
 function hideMissionShop() {
-  missionShopPanel.hidden = true;
-  missionShopPanel.setAttribute('aria-hidden', 'true');
+  setPanelVisibility(missionShopPanel, false);
 }
 missionShopButton.addEventListener('click', openMissionShop);
 missionShopClose.addEventListener('click', hideMissionShop);
@@ -1097,12 +1103,10 @@ missionShopContent.addEventListener('click', (event) => {
 });
 function openDailyMissions() {
   renderDailyMissions();
-  dailyMissionsPanel.hidden = false;
-  dailyMissionsPanel.setAttribute('aria-hidden', 'false');
+  setPanelVisibility(dailyMissionsPanel, true);
 }
 function hideDailyMissions() {
-  dailyMissionsPanel.hidden = true;
-  dailyMissionsPanel.setAttribute('aria-hidden', 'true');
+  setPanelVisibility(dailyMissionsPanel, false);
 }
 dailyMissionsButton.addEventListener('click', openDailyMissions);
 dailyMissionsClose.addEventListener('click', hideDailyMissions);
