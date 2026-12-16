@@ -925,6 +925,14 @@ function syncGameplayInputWithPanels() {
   const hasOpenPanel = [...document.querySelectorAll('.stats-backdrop')]
     .some((panel) => !panel.hidden);
   if (!activeScene?.input) return;
+
+  // Fast panel scrolling can cause the browser to take over a pointer gesture
+  // before Phaser receives its release event. Clear stale pointer state before
+  // restoring gameplay input after the last panel closes.
+  if (!hasOpenPanel && !activeScene.input.enabled) {
+    activeScene.input.resetPointers();
+  }
+
   activeScene.input.enabled = !hasOpenPanel;
   if (activeScene.input.keyboard) activeScene.input.keyboard.enabled = !hasOpenPanel;
 }
