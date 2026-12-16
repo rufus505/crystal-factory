@@ -181,7 +181,6 @@ export function createAnnouncementsClient() {
     else updateUnreadCount();
   }
 
-  button.addEventListener('click', openPanel);
   closeButton.addEventListener('click', closePanel);
   panel.addEventListener('click', (event) => {
     if (event.target === panel) closePanel();
@@ -193,7 +192,5 @@ export function createAnnouncementsClient() {
   });
 
   refreshLanguage();
-  refreshAnnouncements();
-
-  return { refreshLanguage, refreshAnnouncements };
+  return { openPanel, refreshLanguage, refreshAnnouncements };
 }
