@@ -2,6 +2,7 @@ const SUPABASE_URL = 'https://hprfqlgbcnothpuroltd.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_1tmbh2Ofk7-9qGiC9iqfRA_aj4IY-zr';
 const FUNCTION_URL = SUPABASE_URL + '/functions/v1/leaderboard';
 const PROFILE_KEY = 'crystal-factory-player-profile-v1';
+const PROFILE_PROMPT_DISMISSED_KEY = 'crystal-factory-profile-prompt-dismissed-v1';
 
 function languageIsJapanese() {
   return localStorage.getItem('crystal-factory-language') !== 'en';
@@ -55,6 +56,9 @@ export function createLeaderboardClient() {
   let syncInFlight = false;
   let pendingScore = null;
   let worldChampionStatus = null;
+  let profileEditorSource = null;
+  let openLeaderboardAfterRegistration = false;
+  let profilePromptTimer = null;
 
   function setStatus(message, isError = false) {
     if (!leaderboardStatus) return;
@@ -101,10 +105,15 @@ export function createLeaderboardClient() {
     playerNameLabel.textContent = playerName;
     setStatus(languageIsJapanese() ? 'プレイヤー名を保存しました。' : 'Player name saved.');
     if (scene) queueScoreSync(scene.stats.crystalsEarned, true);
+    if (openLeaderboardAfterRegistration) {
+      openLeaderboardAfterRegistration = false;
+      openLeaderboardPanel();
+    }
     return true;
   }
 
-  function openProfileEditor() {
+  function openProfileEditor(source = 'edit') {
+    profileEditorSource = source;
     profileInput.value = profile?.playerName || '';
     profileError.textContent = '';
     profilePanel.hidden = false;
@@ -112,7 +121,11 @@ export function createLeaderboardClient() {
   }
 
   function closeProfileEditor() {
-    if (!profile) return;
+    if (profileEditorSource === 'welcome') {
+      localStorage.setItem(PROFILE_PROMPT_DISMISSED_KEY, '1');
+    }
+    profileEditorSource = null;
+    openLeaderboardAfterRegistration = false;
     profilePanel.hidden = true;
   }
 
@@ -235,9 +248,18 @@ export function createLeaderboardClient() {
     }
   }
 
-  function openLeaderboard() {
+  function openLeaderboardPanel() {
     leaderboardPanel.hidden = false;
     refreshLeaderboard();
+  }
+
+  function openLeaderboard() {
+    if (!profile) {
+      openLeaderboardAfterRegistration = true;
+      openProfileEditor('leaderboard');
+      return;
+    }
+    openLeaderboardPanel();
   }
 
   function refreshLanguage() {
@@ -249,8 +271,8 @@ export function createLeaderboardClient() {
     document.querySelector('#leaderboard-title').textContent = ja ? 'オンラインランキング' : 'ONLINE LEADERBOARD';
     document.querySelector('#profile-title').textContent = ja ? 'プレイヤー登録' : 'PLAYER PROFILE';
     document.querySelector('#profile-description').textContent = ja
-      ? 'ランキングに表示する名前を入力してください（1〜20文字）。'
-      : 'Choose a name for the leaderboard (1–20 characters).';
+      ? 'ランキングに参加する場合は、表示名を登録してください（1〜20文字）。登録せずにゲームを続けることもできます。'
+      : 'Register a display name to join the leaderboard (1–20 characters). You can also keep playing without registering.';
     profileInput.placeholder = ja ? 'プレイヤー名' : 'Player name';
     document.querySelector('#profile-save').textContent = ja ? '保存して参加' : 'Save and join';
     profileCancel.textContent = ja ? 'キャンセル' : 'Cancel';
@@ -293,8 +315,13 @@ export function createLeaderboardClient() {
       if (profile) {
         playerNameLabel.textContent = profile.playerName;
         queueScoreSync(scene.stats.crystalsEarned, true);
-      } else {
-        openProfileEditor();
+      } else if (localStorage.getItem(PROFILE_PROMPT_DISMISSED_KEY) !== '1') {
+        // Let first-time players enjoy the game before showing an optional invitation.
+        profilePromptTimer = window.setTimeout(() => {
+          if (!profile && profilePanel.hidden && leaderboardPanel.hidden) {
+            openProfileEditor('welcome');
+          }
+        }, 60000);
       }
       refreshLanguage();
     },
