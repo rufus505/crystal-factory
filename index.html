@@ -18,6 +18,8 @@
         <button id="sound-toggle" type="button">効果音: ON</button>
         <button id="stats-toggle" type="button">統計</button>
         <button id="badges-toggle" type="button">バッジ</button>
+        <button id="daily-missions-toggle" type="button">ミッション</button>
+        <button id="mission-shop-toggle" type="button">ミッションショップ</button>
         <button id="announcements-toggle" class="announcement-toggle" type="button" aria-label="公式通知"><span id="announcements-label">公式通知</span><span id="announcements-unread" class="announcement-unread" hidden>0</span></button>
         <button id="leaderboard-toggle" type="button">ランキング</button>
       </nav>
@@ -62,7 +64,23 @@
           <div id="announcements-content" class="announcements-content"></div>
         </div>
       </section>
-      <footer>PHASE 11 <span>·</span> OFFICIAL ANNOUNCEMENTS</footer>
+      <section id="mission-shop-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="mission-shop-title">
+        <div class="stats-card mission-shop-card">
+          <div class="stats-heading"><div><h2 id="mission-shop-title">ミッションショップ</h2><p id="mission-shop-balance" class="daily-missions-count"></p></div><button id="mission-shop-close" type="button" aria-label="閉じる">×</button></div>
+          <p id="mission-shop-active-boosts" class="mission-shop-active-boosts"></p>
+          <div id="mission-shop-content" class="mission-shop-content"></div>
+          <p id="mission-shop-note" class="daily-missions-note">ミッションポイントで限定バッジや一時ブーストを交換できます。</p>
+        </div>
+      </section>
+      <section id="daily-missions-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="daily-missions-title">
+        <div class="stats-card daily-missions-card">
+          <div class="stats-heading"><div><h2 id="daily-missions-title">デイリーミッション</h2><p id="daily-missions-count" class="daily-missions-count"></p></div><button id="daily-missions-close" type="button" aria-label="閉じる">×</button></div>
+          <div id="daily-missions-content" class="daily-missions-content"></div>
+          <button id="daily-missions-all-clear" class="daily-missions-all-clear" type="button" disabled>全ミッション達成ボーナス +500 ◆</button>
+          <p class="daily-missions-note">毎日 0:00（日本時間）にミッションが更新されます。</p>
+        </div>
+      </section>
+      <footer>PHASE 12 <span>·</span> DAILY MISSIONS</footer>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -239,3 +239,48 @@ footer span { padding: 0 8px; color: #3b82b8; }
 .announcement-read { margin-top:10px; border:1px solid #3b82b8; border-radius:4px; padding:6px 9px; background:#152b43; color:#ccecff; font:10px monospace; cursor:pointer; }
 .announcement-read:hover { background:#204d70; }
 .announcement-unread[hidden] { display:none; }
+
+
+/* Daily missions */
+.daily-missions-card { width: min(100%, 680px); }
+.daily-missions-count { margin: 6px 0 0; color: #83b8d9; font: 10px monospace; }
+.daily-missions-content { display: grid; gap: 10px; }
+.daily-mission-card {
+  padding: 13px; border: 1px solid #2b405a; border-radius: 6px;
+  background: #142237; color: #9bb8d9;
+}
+.daily-mission-card.is-complete { border-color: #4f9bc4; background: #172d45; }
+.daily-mission-card.is-claimed { border-color: #426d5e; background: #142b2b; opacity: .8; }
+.daily-mission-heading, .daily-mission-progress-line {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.daily-mission-heading strong { color: #e8f6ff; font: 700 12px monospace; }
+.daily-mission-heading span { color: #9edcff; font: 700 11px monospace; white-space: nowrap; }
+.daily-mission-card p { margin: 7px 0 10px; color: #a9bdd4; font-size: 11px; line-height: 1.6; }
+.daily-mission-progress-line { color: #7f9ab8; font: 10px monospace; }
+.daily-mission-track { height: 7px; margin: 7px 0 10px; overflow: hidden; border-radius: 999px; background: #0b1727; }
+.daily-mission-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3187b8, #83d8f5); transition: width .2s ease; }
+.daily-mission-claim, .daily-missions-all-clear {
+  border: 1px solid #3b82b8; border-radius: 5px; padding: 8px 11px;
+  background: #152b43; color: #ccecff; font: 10px monospace; cursor: pointer;
+}
+.daily-mission-claim:disabled, .daily-missions-all-clear:disabled { opacity: .5; cursor: not-allowed; }
+.daily-mission-claim:not(:disabled):hover, .daily-missions-all-clear:not(:disabled):hover { background: #204d70; }
+.daily-missions-all-clear { width: 100%; margin-top: 12px; padding: 11px; font-weight: 700; }
+.daily-missions-note { margin: 10px 0 0; color: #718aa7; text-align: center; font: 10px monospace; }
+@media(max-width: 480px) {
+  .daily-mission-heading strong { font-size: 10px; }
+  .daily-mission-card { padding: 11px; }
+}
+
+/* Mission points shop */
+.mission-shop-card { width:min(100%,680px); }
+.mission-shop-active-boosts { min-height:18px; margin:0 0 12px; color:#9edcff; font:10px/1.6 monospace; }
+.mission-shop-content { display:grid; gap:10px; }
+.mission-shop-item { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:13px; border:1px solid #2b405a; border-radius:6px; background:#142237; }
+.mission-shop-item strong { display:block; color:#e8f6ff; font:700 12px monospace; }
+.mission-shop-item p { margin:5px 0 0; color:#9bb8d9; font-size:11px; line-height:1.5; }
+.mission-shop-item button { min-width:104px; border:1px solid #3b82b8; border-radius:5px; padding:9px 10px; background:#152b43; color:#ccecff; font:10px monospace; cursor:pointer; }
+.mission-shop-item button:disabled { opacity:.45; cursor:not-allowed; }
+.mission-shop-item button:not(:disabled):hover { background:#204d70; }
+@media(max-width:480px) { .mission-shop-item { grid-template-columns:minmax(0,1fr); } .mission-shop-item button { width:100%; } }
