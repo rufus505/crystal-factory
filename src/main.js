@@ -918,6 +918,12 @@ const game = new Phaser.Game({
 
 let activeScene = null;
 
+const settingsButton = document.querySelector('#settings-toggle');
+const settingsPanel = document.querySelector('#settings-panel');
+const settingsClose = document.querySelector('#settings-close');
+const settingsTitle = document.querySelector('#settings-title');
+const settingsLanguageLabel = document.querySelector('#settings-language-label');
+const settingsSoundLabel = document.querySelector('#settings-sound-label');
 const languageButton = document.querySelector('#language-toggle');
 const soundButton = document.querySelector('#sound-toggle');
 const statsButton = document.querySelector('#stats-toggle');
@@ -1167,6 +1173,13 @@ function getPreferredLanguage() {
 function updateToolbarLabels() {
   const ja = getPreferredLanguage() === 'ja';
   const soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
+  settingsButton.textContent = ja ? '設定' : 'Settings';
+  settingsTitle.textContent = ja ? '設定' : 'SETTINGS';
+  settingsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
+  settingsLanguageLabel.textContent = ja ? '言語' : 'Language';
+  settingsSoundLabel.textContent = ja ? '効果音' : 'Sound effects';
+  settingsLanguageLabel.nextElementSibling.textContent = ja ? '表示する言語を選択します。' : 'Choose the display language.';
+  settingsSoundLabel.nextElementSibling.textContent = ja ? 'ゲーム内の効果音を切り替えます。' : 'Turn game sound effects on or off.';
   languageButton.textContent = ja ? 'Language: 日本語' : 'Language: English';
   soundButton.textContent = soundEnabled ? (ja ? '効果音: ON' : 'Sound: ON') : (ja ? '効果音: OFF' : 'Sound: OFF');
   statsButton.textContent = ja ? '統計' : 'Statistics';
@@ -1249,6 +1262,21 @@ game.events.on('crystal-factory-scene-ready', activateScene);
 const initiallyCreatedScene = game.scene.keys?.GameScene;
 if (initiallyCreatedScene?.sys?.isActive()) activateScene(initiallyCreatedScene);
 
+function openSettings() {
+  updateToolbarLabels();
+  settingsPanel.hidden = false;
+  settingsPanel.setAttribute('aria-hidden', 'false');
+}
+function hideSettings() {
+  settingsPanel.hidden = true;
+  settingsPanel.setAttribute('aria-hidden', 'true');
+}
+settingsButton.addEventListener('click', openSettings);
+settingsClose.addEventListener('click', hideSettings);
+settingsPanel.addEventListener('click', (event) => {
+  if (event.target === settingsPanel) hideSettings();
+});
+
 languageButton.addEventListener('click', () => {
   const nextLanguage = getPreferredLanguage() === 'ja' ? 'en' : 'ja';
   localStorage.setItem('crystal-factory-language', nextLanguage);
@@ -1292,6 +1320,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !settingsPanel.hidden) hideSettings();
   if (event.key === 'Escape' && !statsPanel.hidden) hideStatistics();
   if (event.key === 'Escape' && !badgesPanel.hidden) hideBadges();
   if (event.key === 'Escape' && !dailyMissionsPanel.hidden) hideDailyMissions();

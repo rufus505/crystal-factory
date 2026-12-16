@@ -14,8 +14,7 @@
         <h1>CRYSTAL FACTORY</h1>
       </header>
       <nav class="game-toolbar" aria-label="Game settings">
-        <button id="language-toggle" type="button">Language: 日本語</button>
-        <button id="sound-toggle" type="button">効果音: ON</button>
+        <button id="settings-toggle" type="button">設定</button>
         <button id="stats-toggle" type="button">統計</button>
         <button id="badges-toggle" type="button">バッジ</button>
         <button id="daily-missions-toggle" type="button">ミッション</button>
@@ -23,6 +22,21 @@
         <button id="announcements-toggle" class="announcement-toggle" type="button" aria-label="公式通知"><span id="announcements-label">公式通知</span><span id="announcements-unread" class="announcement-unread" hidden>0</span></button>
         <button id="leaderboard-toggle" type="button">ランキング</button>
       </nav>
+      <section id="settings-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="settings-title">
+        <div class="stats-card settings-card">
+          <div class="stats-heading"><h2 id="settings-title">設定</h2><button id="settings-close" type="button" aria-label="閉じる">×</button></div>
+          <div class="settings-content">
+            <section class="settings-row" aria-labelledby="settings-language-label">
+              <div><h3 id="settings-language-label">言語</h3><p>表示する言語を選択します。</p></div>
+              <button id="language-toggle" type="button">Language: 日本語</button>
+            </section>
+            <section class="settings-row" aria-labelledby="settings-sound-label">
+              <div><h3 id="settings-sound-label">効果音</h3><p>ゲーム内の効果音を切り替えます。</p></div>
+              <button id="sound-toggle" type="button">効果音: ON</button>
+            </section>
+          </div>
+        </div>
+      </section>
       <section class="game-shell" aria-label="Crystal Factory game">
         <div id="game-root"></div>
         <p class="game-hint">結晶をクリックして資源を集め、施設を拡張しよう</p>
