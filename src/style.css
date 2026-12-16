@@ -104,6 +104,7 @@ footer span { padding: 0 8px; color: #3b82b8; }
 .stats-backdrop[hidden] { display:none; }
 .stats-card {
   width:min(100%,520px); max-height:min(80vh,680px); overflow:auto;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y;
   padding:22px; border:1px solid #3b82b8; border-radius:9px;
   background:#101e30; box-shadow:0 24px 80px rgba(0,0,0,.5);
 }
