@@ -21,6 +21,20 @@ const MISSION_SHOP_ITEMS = [
   { id: 'boost-production', type: 'boost', boost: 'production', duration: 300000, cost: 65, icon: '⚙️', nameJa: '生産ブースト', nameEn: 'PRODUCTION BOOST', descJa: '5分間、自動生産量が2倍。', descEn: 'Double automatic production for 5 minutes.' },
 ];
 const MISSION_SHOP_BADGES = MISSION_SHOP_ITEMS.filter((item) => item.type === 'badge');
+const CRYSTAL_STAGES = [
+  { key: 'blue', threshold: 0, nameJa: 'ブルー', nameEn: 'BLUE' },
+  { key: 'cyan', threshold: 100, nameJa: 'シアン', nameEn: 'CYAN' },
+  { key: 'purple', threshold: 500, nameJa: 'パープル', nameEn: 'PURPLE' },
+  { key: 'gold', threshold: 2000, nameJa: 'ゴールド', nameEn: 'GOLD' },
+  { key: 'crimson', threshold: 10000, nameJa: 'クリムゾン', nameEn: 'CRIMSON' },
+];
+const BADGE_DEFINITIONS = [
+  { id: 'first-harvest', threshold: 100, icon: '💠', nameJa: '初めての結晶', nameEn: 'FIRST HARVEST', descJa: '累計100個のクリスタルを集める', descEn: 'Collect 100 crystals in total' },
+  { id: 'skilled-miner', threshold: 500, icon: '⛏️', nameJa: '熟練採掘者', nameEn: 'SKILLED MINER', descJa: '累計500個のクリスタルを集める', descEn: 'Collect 500 crystals in total' },
+  { id: 'factory-owner', threshold: 2000, icon: '🏭', nameJa: '工場のオーナー', nameEn: 'FACTORY OWNER', descJa: '累計2,000個のクリスタルを集める', descEn: 'Collect 2,000 crystals in total' },
+  { id: 'crystal-master', threshold: 10000, icon: '💎', nameJa: 'クリスタルマスター', nameEn: 'CRYSTAL MASTER', descJa: '累計10,000個のクリスタルを集める', descEn: 'Collect 10,000 crystals in total' },
+  { id: 'legendary-miner', threshold: 50000, icon: '👑', nameJa: '伝説の採掘者', nameEn: 'LEGENDARY MINER', descJa: '累計50,000個のクリスタルを集める', descEn: 'Collect 50,000 crystals in total' },
+];
 let announcementsClient = null;
 let leaderboardClientPromise = null;
 
@@ -258,7 +272,6 @@ class GameScene extends Phaser.Scene {
           this.updateCrystalEvolution();
           this.updateResourceDisplay();
           this.updateShopUI();
-          this.saveGameState();
         }
       },
     });
@@ -678,7 +691,7 @@ class GameScene extends Phaser.Scene {
   }
 
   createCrystalEffects() {
-    const crystal = this.children.list.find((item) => item.texture?.key?.startsWith('crystal-'));
+    const crystal = this.crystalSprite;
     if (!crystal) return;
     this.tweens.add({ targets: crystal, angle: 2, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: crystal, alpha: 0.82, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -690,18 +703,13 @@ class GameScene extends Phaser.Scene {
     this.crystalsLabel?.setText(ja ? 'クリスタル' : 'CRYSTALS');
     this.instructionsText?.setText(ja ? 'クリスタルをクリック / SPACEキーで採掘' : 'CLICK THE CRYSTAL  /  SPACE TO MINE');
     this.updateSaveStatus();
+    this.updateCrystalEvolution();
     this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
     this.updateShopUI();
   }
 
   getBadges() {
-    return [
-      { id: 'first-harvest', threshold: 100, icon: '💠', nameJa: '初めての結晶', nameEn: 'FIRST HARVEST', descJa: '累計100個のクリスタルを集める', descEn: 'Collect 100 crystals in total' },
-      { id: 'skilled-miner', threshold: 500, icon: '⛏️', nameJa: '熟練採掘者', nameEn: 'SKILLED MINER', descJa: '累計500個のクリスタルを集める', descEn: 'Collect 500 crystals in total' },
-      { id: 'factory-owner', threshold: 2000, icon: '🏭', nameJa: '工場のオーナー', nameEn: 'FACTORY OWNER', descJa: '累計2,000個のクリスタルを集める', descEn: 'Collect 2,000 crystals in total' },
-      { id: 'crystal-master', threshold: 10000, icon: '💎', nameJa: 'クリスタルマスター', nameEn: 'CRYSTAL MASTER', descJa: '累計10,000個のクリスタルを集める', descEn: 'Collect 10,000 crystals in total' },
-      { id: 'legendary-miner', threshold: 50000, icon: '👑', nameJa: '伝説の採掘者', nameEn: 'LEGENDARY MINER', descJa: '累計50,000個のクリスタルを集める', descEn: 'Collect 50,000 crystals in total' },
-    ];
+    return BADGE_DEFINITIONS;
   }
 
   checkBadgeUnlocks() {
@@ -732,13 +740,7 @@ class GameScene extends Phaser.Scene {
   }
 
   getCrystalStages() {
-    return [
-      { key: 'blue', threshold: 0, nameJa: 'ブルー', nameEn: 'BLUE' },
-      { key: 'cyan', threshold: 100, nameJa: 'シアン', nameEn: 'CYAN' },
-      { key: 'purple', threshold: 500, nameJa: 'パープル', nameEn: 'PURPLE' },
-      { key: 'gold', threshold: 2000, nameJa: 'ゴールド', nameEn: 'GOLD' },
-      { key: 'crimson', threshold: 10000, nameJa: 'クリムゾン', nameEn: 'CRIMSON' },
-    ];
+    return CRYSTAL_STAGES;
   }
 
   getCrystalStageInfo() {
@@ -759,13 +761,15 @@ class GameScene extends Phaser.Scene {
     const stage = this.getCrystalStageInfo();
     const stageIndex = stages.findIndex((item) => item.key === stage.key);
     const changed = this.currentCrystalStage !== -1 && this.currentCrystalStage !== stageIndex;
+    const ja = this.language === 'ja';
+    if (this.currentCrystalStage === stageIndex && this.currentCrystalLanguage === this.language) return;
     this.currentCrystalStage = stageIndex;
+    this.currentCrystalLanguage = this.language;
 
     if (this.crystalSprite && this.crystalSprite.texture.key !== this.getCrystalTextureKey()) {
       this.crystalSprite.setTexture(this.getCrystalTextureKey());
     }
 
-    const ja = this.language === 'ja';
     const nextStage = stages[stageIndex + 1];
     const label = nextStage
       ? (ja
@@ -831,7 +835,6 @@ class GameScene extends Phaser.Scene {
     }
 
     this.productionText?.setText(this.language === 'ja' ? `生産量  +${production} 個 / 秒` : `TOTAL PRODUCTION  +${production} CRYSTALS / SEC`);
-    this.updateCrystalEvolution();
   }
 
   createCrystalTexture() {
