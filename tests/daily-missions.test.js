@@ -24,6 +24,11 @@ test('Tokyo date key follows Japan time', () => {
   assert.equal(getTokyoDateKey(new Date('2026-12-15T15:30:00.000Z')), '2026-12-16');
 });
 
+test('daily missions award dedicated point amounts', () => {
+  assert.deepEqual(DAILY_MISSION_DEFINITIONS.map((mission) => mission.reward), [10, 12, 12, 12, 15]);
+  assert.equal(DAILY_ALL_CLEAR_REWARD, 20);
+});
+
 test('progress is capped at the mission target', () => {
   const manual = DAILY_MISSION_DEFINITIONS.find((item) => item.metric === 'manualMines');
   const state = {
@@ -40,7 +45,7 @@ test('progress is capped at the mission target', () => {
   assert.equal(state.missions[0].progress, manual.target);
 });
 
-test('mission and all-clear rewards can only be claimed once', () => {
+test('mission point rewards and all-clear bonus can only be claimed once', () => {
   const state = createDailyMissionState('2026-12-16');
   for (const mission of state.missions) {
     const definition = DAILY_MISSION_DEFINITIONS.find((item) => item.id === mission.id);
