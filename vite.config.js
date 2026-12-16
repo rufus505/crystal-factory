@@ -3,10 +3,10 @@ import { visualizer } from 'rollup-plugin-visualizer';
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: mode === 'analyze'
+  plugins: mode === 'analyze' || process.env.VERCEL_ENV === 'preview'
     ? [
         visualizer({
-          filename: 'bundle-report.html',
+          filename: 'dist/bundle-report.html',
           template: 'treemap',
           gzipSize: true,
           brotliSize: true,
