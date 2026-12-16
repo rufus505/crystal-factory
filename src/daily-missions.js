@@ -1,32 +1,32 @@
 export const DAILY_MISSION_DEFINITIONS = [
   {
-    id: 'manual-miner', metric: 'manualMines', target: 30, reward: 120,
+    id: 'manual-miner', metric: 'manualMines', target: 30, reward: 10,
     titleJa: '手動採掘に挑戦', titleEn: 'MANUAL MINER',
     descriptionJa: 'クリスタルを30回クリックして採掘する', descriptionEn: 'Mine crystals manually 30 times',
   },
   {
-    id: 'crystal-collector', metric: 'crystalsEarned', target: 250, reward: 150,
+    id: 'crystal-collector', metric: 'crystalsEarned', target: 250, reward: 12,
     titleJa: '結晶コレクター', titleEn: 'CRYSTAL COLLECTOR',
     descriptionJa: 'クリスタルを合計250個獲得する', descriptionEn: 'Earn 250 crystals in total',
   },
   {
-    id: 'factory-builder', metric: 'facilitiesBought', target: 1, reward: 150,
+    id: 'factory-builder', metric: 'facilitiesBought', target: 1, reward: 12,
     titleJa: '工場を拡張', titleEn: 'FACTORY BUILDER',
     descriptionJa: '自動採掘機を1台購入する', descriptionEn: 'Purchase 1 Auto Miner',
   },
   {
-    id: 'upgrade-specialist', metric: 'upgradesBought', target: 2, reward: 150,
+    id: 'upgrade-specialist', metric: 'upgradesBought', target: 2, reward: 12,
     titleJa: '設備を強化', titleEn: 'UPGRADE SPECIALIST',
     descriptionJa: 'アップグレードを2回購入する', descriptionEn: 'Purchase 2 upgrades',
   },
   {
-    id: 'automated-production', metric: 'automaticCrystals', target: 120, reward: 180,
+    id: 'automated-production', metric: 'automaticCrystals', target: 120, reward: 15,
     titleJa: '自動生産を稼働', titleEn: 'AUTOMATED PRODUCTION',
     descriptionJa: '自動採掘でクリスタルを120個生産する', descriptionEn: 'Produce 120 crystals automatically',
   },
 ];
 
-export const DAILY_ALL_CLEAR_REWARD = 500;
+export const DAILY_ALL_CLEAR_REWARD = 20;
 
 export function getTokyoDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
