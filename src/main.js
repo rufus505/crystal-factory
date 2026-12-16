@@ -8,7 +8,11 @@ gameRoot?.append(loadingMessage);
 let gameStarted = false;
 
 async function startGame() {
-  if (gameStarted || document.visibilityState === 'hidden') return;
+  if (gameStarted) return;
+  if (document.visibilityState === 'hidden') {
+    document.addEventListener('visibilitychange', scheduleGameStart, { once: true });
+    return;
+  }
   gameStarted = true;
 
   try {
