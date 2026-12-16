@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">CRYSTAL FACTORY</title>
+  <desc id="desc">A pixel-art crystal clicker game. Mine crystals and build your factory.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101827"/>
+      <stop offset="1" stop-color="#172b43"/>
+    </linearGradient>
+    <linearGradient id="crystal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8f7ff"/>
+      <stop offset=".48" stop-color="#42c8f5"/>
+      <stop offset="1" stop-color="#2863d8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g fill="#8fb6d9" opacity=".24">
+    <path d="M90 92h12v12H90zM180 190h8v8h-8zM1050 110h12v12h-12zM970 500h8v8h-8zM260 490h10v10h-10zM850 230h8v8h-8z"/>
+  </g>
+  <g transform="translate(780 112)">
+    <path d="M115 0h90v45h45v90h-45v90h-45v45h-90v-45H25v-90H0V45h25V0h90z" fill="#1c4771" opacity=".55"/>
+    <path d="M125 18 205 92 164 215 88 246 28 148 45 70z" fill="url(#crystal)" stroke="#b8f7ff" stroke-width="8" stroke-linejoin="miter"/>
+    <path d="m125 18 2 119-99 11L45 70z" fill="#d8fbff" opacity=".7"/>
+    <path d="m127 137 78-45-41 123-76 31z" fill="#1c5dbd" opacity=".75"/>
+    <path d="m28 148 99-11-39 109z" fill="#58d9ff" opacity=".85"/>
+    <path d="M125 18 127 137 205 92" fill="none" stroke="#e6fdff" stroke-width="5" opacity=".9"/>
+  </g>
+  <g fill="#3d9fe5" opacity=".35">
+    <path d="M755 420h22v22h-22zM1030 360h16v16h-16zM920 80h14v14h-14zM710 250h12v12h-12z"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="88" y="190" fill="#8bdcff" font-size="25" font-weight="700" letter-spacing="7">A PIXEL CLICKER GAME</text>
+    <text x="82" y="292" fill="#f4f9ff" font-size="76" font-weight="900" letter-spacing="1">CRYSTAL</text>
+    <text x="82" y="382" fill="#f4f9ff" font-size="76" font-weight="900" letter-spacing="1">FACTORY</text>
+    <rect x="88" y="430" width="390" height="4" fill="#46baf0"/>
+    <text x="88" y="484" fill="#c1d6e9" font-size="27">MINE · UPGRADE · AUTOMATE</text>
+    <text x="88" y="535" fill="#7fa6c8" font-size="20" letter-spacing="2">PLAY FREE IN YOUR BROWSER</text>
+  </g>
+</svg>
