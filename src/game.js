@@ -1,4 +1,3 @@
-import './style.css';
 import {
   DAILY_MISSION_DEFINITIONS,
   DAILY_ALL_CLEAR_REWARD,
