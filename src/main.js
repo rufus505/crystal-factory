@@ -177,6 +177,7 @@ class GameScene extends Phaser.Scene {
     this.updateCrystalEvolution();
 
     crystal.on('pointerdown', (pointer) => {
+      if (!this.input.enabled) return;
       this.collectCrystal(pointer);
       this.tweens.add({
         targets: crystal,
@@ -858,6 +859,7 @@ class GameScene extends Phaser.Scene {
   }
 
   collectCrystal(pointer) {
+    if (!this.input.enabled) return;
     const amount = (1 + this.pickaxeLevel) * this.getActiveBoostMultiplier('click');
     this.crystals += amount;
     this.stats.manualMines += 1;
@@ -917,6 +919,20 @@ const game = new Phaser.Game({
 });
 
 let activeScene = null;
+
+// Keep the Phaser game input paused while any dedicated panel is open.
+function syncGameplayInputWithPanels() {
+  const hasOpenPanel = [...document.querySelectorAll('.stats-backdrop')]
+    .some((panel) => !panel.hidden);
+  if (!activeScene?.input) return;
+  activeScene.input.enabled = !hasOpenPanel;
+  if (activeScene.input.keyboard) activeScene.input.keyboard.enabled = !hasOpenPanel;
+}
+
+const panelInputObserver = new MutationObserver(syncGameplayInputWithPanels);
+document.querySelectorAll('.stats-backdrop').forEach((panel) => {
+  panelInputObserver.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+});
 
 const settingsButton = document.querySelector('#settings-toggle');
 const settingsPanel = document.querySelector('#settings-panel');
@@ -1250,6 +1266,7 @@ function renderStatistics() {
 function activateScene(scene) {
   if (!scene) return;
   activeScene = scene;
+  syncGameplayInputWithPanels();
   leaderboardClient ??= createLeaderboardClient();
   leaderboardClient.attachScene(scene);
   activeScene.language = getPreferredLanguage();
