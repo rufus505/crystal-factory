@@ -15,6 +15,14 @@ import {
 
 let leaderboardClient = null;
 let worldChampionStatus = null;
+const MISSION_SHOP_ITEMS = [
+  { id: 'badge-aurora', type: 'badge', cost: 80, icon: '🌌', nameJa: 'オーロラバッジ', nameEn: 'AURORA BADGE', descJa: 'ミッションショップ限定の記念バッジ。', descEn: 'A commemorative badge exclusive to the mission shop.' },
+  { id: 'badge-starlight', type: 'badge', cost: 160, icon: '🌟', nameJa: '星明かりバッジ', nameEn: 'STARLIGHT BADGE', descJa: 'ミッションショップ限定の特別バッジ。', descEn: 'A special badge exclusive to the mission shop.' },
+  { id: 'badge-galaxy', type: 'badge', cost: 300, icon: '🪐', nameJa: '銀河バッジ', nameEn: 'GALAXY BADGE', descJa: 'ミッションショップの最高ランクバッジ。', descEn: 'The highest-tier mission shop badge.' },
+  { id: 'boost-click', type: 'boost', boost: 'click', duration: 300000, cost: 45, icon: '⚒️', nameJa: '採掘ブースト', nameEn: 'MINING BOOST', descJa: '5分間、手動採掘の獲得量が2倍。', descEn: 'Double manual mining gains for 5 minutes.' },
+  { id: 'boost-production', type: 'boost', boost: 'production', duration: 300000, cost: 65, icon: '⚙️', nameJa: '生産ブースト', nameEn: 'PRODUCTION BOOST', descJa: '5分間、自動生産量が2倍。', descEn: 'Double automatic production for 5 minutes.' },
+];
+const MISSION_SHOP_BADGES = MISSION_SHOP_ITEMS.filter((item) => item.type === 'badge');
 const announcementsClient = createAnnouncementsClient();
 
 class GameScene extends Phaser.Scene {
@@ -36,6 +44,9 @@ class GameScene extends Phaser.Scene {
     this.saveRecovered = false;
     this.stats = { manualMines: 0, crystalsEarned: 0, facilitiesBought: 0, upgradesBought: 0, playSeconds: 0 };
     this.dailyMissions = null;
+    this.missionPoints = 0;
+    this.purchasedMissionBadges = [];
+    this.activeBoosts = {};
     this.language = localStorage.getItem('crystal-factory-language') || 'ja';
     this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
     this.audioContext = null;
@@ -258,6 +269,7 @@ class GameScene extends Phaser.Scene {
       savedAt: save.savedAt,
       stats: save.stats,
       ...(save.version >= 7 ? { dailyMissions: save.dailyMissions } : {}),
+      ...(save.version >= 8 ? { missionPoints: save.missionPoints, purchasedMissionBadges: save.purchasedMissionBadges, activeBoosts: save.activeBoosts } : {}),
     });
     let hash = 0x811c9dc5;
     for (let index = 0; index < payload.length; index += 1) {
@@ -269,7 +281,7 @@ class GameScene extends Phaser.Scene {
 
   parseAndValidateSave(rawSave) {
     const save = JSON.parse(rawSave);
-    if (![1, 2, 3, 4, 5, 6, 7].includes(save?.version)) return null;
+    if (![1, 2, 3, 4, 5, 6, 7, 8].includes(save?.version)) return null;
 
     const fields = {
       crystals: Number(save.crystals ?? 0),
@@ -297,6 +309,18 @@ class GameScene extends Phaser.Scene {
     }
 
     if (save.version >= 7 && !isValidDailyMissionState(save.dailyMissions)) return null;
+    if (save.version >= 8) {
+      if (!Number.isSafeInteger(save.missionPoints) || save.missionPoints < 0 || save.missionPoints > 1e9 ||
+          !Array.isArray(save.purchasedMissionBadges) ||
+          save.purchasedMissionBadges.some((id) => !MISSION_SHOP_BADGES.some((badge) => badge.id === id)) ||
+          new Set(save.purchasedMissionBadges).size !== save.purchasedMissionBadges.length ||
+          !save.activeBoosts || typeof save.activeBoosts !== 'object' || Array.isArray(save.activeBoosts)) return null;
+      for (const type of ['click', 'production']) {
+        const boost = save.activeBoosts[type];
+        if (boost !== undefined && (!boost || !Number.isSafeInteger(boost.endsAt) || boost.endsAt < 0)) return null;
+      }
+      if (Object.keys(save.activeBoosts).some((type) => !['click', 'production'].includes(type))) return null;
+    }
 
     if (save.version >= 6) {
       if (!Number.isSafeInteger(save.revision) || save.revision < 1 ||
@@ -320,9 +344,12 @@ class GameScene extends Phaser.Scene {
     this.minerUpgradeLevel = Math.floor(fields.minerUpgradeLevel);
     this.stats = { ...this.stats, ...save.stats };
     this.dailyMissions = isValidDailyMissionState(save.dailyMissions) ? save.dailyMissions : null;
+    this.missionPoints = save.version >= 8 ? save.missionPoints : 0;
+    this.purchasedMissionBadges = save.version >= 8 ? [...save.purchasedMissionBadges] : [];
+    this.activeBoosts = save.version >= 8 ? { ...save.activeBoosts } : {};
 
     const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
-    const currentProduction = this.getProductionPerSecond();
+    const currentProduction = this.getBaseProductionPerSecond();
     const savedProduction = Number(save.offlineProductionPerSecond ?? currentProduction);
     if (Number.isFinite(savedAt) && savedAt > 0 &&
         Number.isFinite(savedProduction) && savedProduction >= 0) {
@@ -369,10 +396,10 @@ class GameScene extends Phaser.Scene {
         : Date.now();
       const savedProduction = this.isOfflineRewardPending
         ? this.offlineProductionPerSecond
-        : this.getProductionPerSecond();
+        : this.getBaseProductionPerSecond();
       const previousRaw = window.localStorage.getItem(this.saveKey);
       const save = {
-        version: 7,
+        version: 8,
         revision: (this.saveRevision || 0) + 1,
         crystals: this.crystals,
         autoMiners: this.autoMiners,
@@ -383,6 +410,9 @@ class GameScene extends Phaser.Scene {
         savedAt,
         stats: this.stats,
         dailyMissions: this.dailyMissions || createDailyMissionState(),
+        missionPoints: this.missionPoints,
+        purchasedMissionBadges: this.purchasedMissionBadges,
+        activeBoosts: this.activeBoosts,
       };
       save.checksum = this.getSaveChecksum(save);
 
@@ -438,17 +468,12 @@ class GameScene extends Phaser.Scene {
     return true;
   }
 
-  applyMissionReward(reward) {
-    this.crystals += reward;
-    this.stats.crystalsEarned += reward;
-    leaderboardClient?.syncScore(this.stats.crystalsEarned);
-    this.checkBadgeUnlocks();
-    this.updateCrystalEvolution();
-    this.updateResourceDisplay();
-    this.updateShopUI();
+  applyMissionReward(points) {
+    this.missionPoints = Math.min(1e9, this.missionPoints + points);
     this.playSound('reward');
     this.saveGameState();
     if (typeof renderDailyMissions === 'function') renderDailyMissions();
+    if (typeof renderMissionShop === 'function' && missionShopPanel && !missionShopPanel.hidden) renderMissionShop();
   }
 
   formatOfflineDuration(totalSeconds) {
@@ -539,8 +564,42 @@ class GameScene extends Phaser.Scene {
     };
   }
 
-  getProductionPerSecond() {
+  getBaseProductionPerSecond() {
     return this.autoMiners * (1 + this.minerUpgradeLevel);
+  }
+
+  getActiveBoostMultiplier(type) {
+    const boost = this.activeBoosts?.[type];
+    return boost && boost.endsAt > Date.now() ? 2 : 1;
+  }
+
+  getProductionPerSecond() {
+    return this.getBaseProductionPerSecond() * this.getActiveBoostMultiplier('production');
+  }
+
+  getBoostRemaining(type) {
+    return Math.max(0, (this.activeBoosts?.[type]?.endsAt || 0) - Date.now());
+  }
+
+  buyMissionShopItem(itemId) {
+    const item = MISSION_SHOP_ITEMS.find((entry) => entry.id === itemId);
+    if (!item || this.missionPoints < item.cost) return false;
+    if (item.type === 'badge' && this.purchasedMissionBadges.includes(item.id)) return false;
+    this.missionPoints -= item.cost;
+    if (item.type === 'badge') {
+      this.purchasedMissionBadges.push(item.id);
+      this.playSound('reward');
+      if (typeof renderBadges === 'function' && badgesPanel && !badgesPanel.hidden) renderBadges();
+    } else {
+      const existing = this.activeBoosts[item.boost];
+      const startsAt = existing && existing.endsAt > Date.now() ? existing.endsAt : Date.now();
+      this.activeBoosts[item.boost] = { endsAt: startsAt + item.duration };
+      this.playSound('upgrade');
+    }
+    this.saveGameState();
+    if (typeof renderMissionShop === 'function') renderMissionShop();
+    this.updateShopUI();
+    return true;
   }
 
   createShopButton(x, y, type, width, height) {
@@ -798,7 +857,7 @@ class GameScene extends Phaser.Scene {
   }
 
   collectCrystal(pointer) {
-    const amount = 1 + this.pickaxeLevel;
+    const amount = (1 + this.pickaxeLevel) * this.getActiveBoostMultiplier('click');
     this.crystals += amount;
     this.stats.manualMines += 1;
     this.stats.crystalsEarned += amount;
