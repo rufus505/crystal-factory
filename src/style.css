@@ -272,3 +272,15 @@ footer span { padding: 0 8px; color: #3b82b8; }
   .daily-mission-heading strong { font-size: 10px; }
   .daily-mission-card { padding: 11px; }
 }
+
+/* Mission points shop */
+.mission-shop-card { width:min(100%,680px); }
+.mission-shop-active-boosts { min-height:18px; margin:0 0 12px; color:#9edcff; font:10px/1.6 monospace; }
+.mission-shop-content { display:grid; gap:10px; }
+.mission-shop-item { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:13px; border:1px solid #2b405a; border-radius:6px; background:#142237; }
+.mission-shop-item strong { display:block; color:#e8f6ff; font:700 12px monospace; }
+.mission-shop-item p { margin:5px 0 0; color:#9bb8d9; font-size:11px; line-height:1.5; }
+.mission-shop-item button { min-width:104px; border:1px solid #3b82b8; border-radius:5px; padding:9px 10px; background:#152b43; color:#ccecff; font:10px monospace; cursor:pointer; }
+.mission-shop-item button:disabled { opacity:.45; cursor:not-allowed; }
+.mission-shop-item button:not(:disabled):hover { background:#204d70; }
+@media(max-width:480px) { .mission-shop-item { grid-template-columns:minmax(0,1fr); } .mission-shop-item button { width:100%; } }
