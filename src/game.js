@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import './style.css';
 import {
   DAILY_MISSION_DEFINITIONS,
@@ -11,6 +10,7 @@ import {
   claimDailyAllClearReward,
 } from './daily-missions.js';
 
+export function startGame(Phaser) {
 let leaderboardClient = null;
 let worldChampionStatus = null;
 const MISSION_SHOP_ITEMS = [
@@ -1166,55 +1166,14 @@ dailyMissionsAllClear.addEventListener('click', () => {
   if (activeScene?.claimAllDailyMissions()) renderDailyMissions();
 });
 
-function renderBadges() {
+let badgesUiPromise;
+async function renderBadges() {
   if (!activeScene || !activeScene.sys.isActive()) return;
-  const ja = getPreferredLanguage() === 'ja';
-  const earned = activeScene.stats.crystalsEarned;
-  const badges = activeScene.getBadges();
-  const championBadge = {
-    id: 'world-champion', icon: '👑',
-    nameJa: '世界王者', nameEn: 'WORLD CHAMPION',
-    descJa: '世界ランキング1位の間だけ有効。順位が変わると自動解除。',
-    descEn: 'Exclusive to the current global #1. Automatically removed when rank changes.',
-  };
-  const shopBadges = MISSION_SHOP_BADGES.map((item) => ({ ...item, threshold: 0, missionShop: true }));
-  const allBadges = [championBadge, ...badges, ...shopBadges];
-  const unlocked = badges.filter((badge) => earned >= badge.threshold).length +
-    shopBadges.filter((badge) => activeScene.purchasedMissionBadges.includes(badge.id)).length +
-    (worldChampionStatus === true ? 1 : 0);
-  document.querySelector('#badges-title').textContent = ja ? 'バッジコレクション' : 'BADGE COLLECTION';
-  badgesCount.textContent = ja ? `${unlocked} / ${allBadges.length} 個獲得` : `${unlocked} / ${allBadges.length} UNLOCKED`;
-  badgesContent.replaceChildren();
-  for (const badge of allBadges) {
-    const isWorldChampion = badge.id === 'world-champion';
-    const isUnlocked = isWorldChampion ? worldChampionStatus === true : badge.missionShop ? activeScene.purchasedMissionBadges.includes(badge.id) : earned >= badge.threshold;
-    const card = document.createElement('article');
-    card.className = `badge-card ${isUnlocked ? 'unlocked' : 'locked'}${isWorldChampion ? ' world-champion' : ''}`;
-    const emblem = document.createElement('div');
-    emblem.className = 'badge-emblem';
-    emblem.textContent = badge.icon;
-    emblem.setAttribute('aria-label', isUnlocked ? (ja ? badge.nameJa : badge.nameEn) : (ja ? '未獲得バッジ' : 'Locked badge'));
-    const info = document.createElement('div');
-    info.className = 'badge-info';
-    const name = document.createElement('strong');
-    name.textContent = isUnlocked ? (ja ? badge.nameJa : badge.nameEn) : (ja ? '？？？' : '???');
-    const description = document.createElement('p');
-    description.textContent = ja ? badge.descJa : badge.descEn;
-    const requirement = document.createElement('small');
-    requirement.textContent = badge.missionShop
-      ? (isUnlocked ? (ja ? 'ミッションショップで交換済み' : 'PURCHASED FROM MISSION SHOP') : (ja ? 'ミッションショップで交換' : 'AVAILABLE IN MISSION SHOP'))
-      : isWorldChampion
-      ? (worldChampionStatus === true
-        ? (ja ? '現在の世界ランキング1位' : 'CURRENT GLOBAL #1')
-        : worldChampionStatus === null
-          ? (ja ? 'ランキング確認中' : 'CHECKING RANK')
-          : (ja ? '世界ランキング1位で獲得' : 'UNLOCK AT GLOBAL #1'))
-      : `${earned.toLocaleString()} / ${badge.threshold.toLocaleString()} ${ja ? '個' : 'CRYSTALS'}`;
-    info.append(name, description, requirement);
-    card.append(emblem, info);
-    badgesContent.append(card);
-  }
+  badgesUiPromise ??= import('./badges-ui.js');
+  const { renderBadges: render } = await badgesUiPromise;
+  render({ activeScene, worldChampionStatus, getPreferredLanguage, MISSION_SHOP_BADGES, badgesCount, badgesContent });
 }
+
 function openBadges() {
   renderBadges();
   badgesPanel.hidden = false;
@@ -1269,47 +1228,12 @@ function updateToolbarLabels() {
   document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
 }
 
-function renderStatistics() {
+let statisticsUiPromise;
+async function renderStatistics() {
   if (!activeScene || !activeScene.sys.isActive()) return;
-  const data = activeScene.getStatistics();
-  const ja = getPreferredLanguage() === 'ja';
-  const rows = ja ? [
-    ['手動採掘回数', data.manualMines],
-    ['総獲得クリスタル', data.crystalsEarned.toLocaleString()],
-    ['結晶進化段階', data.crystalStageNameJa],
-    ['施設購入数', data.facilitiesBought],
-    ['アップグレード回数', data.upgradesBought],
-    ['プレイ時間', `${Math.floor(data.playSeconds / 3600)}時間 ${Math.floor(data.playSeconds % 3600 / 60)}分`],
-    ['自動採掘機', data.autoMiners],
-    ['ツルハシ強化レベル', data.pickaxeLevel],
-    ['採掘機強化レベル', data.minerUpgradeLevel],
-    ['毎秒生産量', `${data.production} 個 / 秒`],
-    ['現在の所持数', data.crystals.toLocaleString()],
-  ] : [
-    ['Manual mines', data.manualMines],
-    ['Total crystals earned', data.crystalsEarned.toLocaleString()],
-    ['Crystal evolution stage', data.crystalStageNameEn],
-    ['Facilities purchased', data.facilitiesBought],
-    ['Upgrades purchased', data.upgradesBought],
-    ['Play time', `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`],
-    ['Auto Miners', data.autoMiners],
-    ['Pickaxe level', data.pickaxeLevel],
-    ['Miner upgrade level', data.minerUpgradeLevel],
-    ['Production per second', data.production],
-    ['Current crystals', data.crystals.toLocaleString()],
-  ];
-
-  statsContent.replaceChildren();
-  for (const [label, value] of rows) {
-    const row = document.createElement('div');
-    row.className = 'stat-row';
-    const name = document.createElement('span');
-    name.textContent = label;
-    const amount = document.createElement('strong');
-    amount.textContent = String(value);
-    row.append(name, amount);
-    statsContent.append(row);
-  }
+  statisticsUiPromise ??= import('./statistics-ui.js');
+  const { renderStatistics: render } = await statisticsUiPromise;
+  render({ activeScene, getPreferredLanguage, statsContent });
 }
 
 async function activateScene(scene) {
@@ -1400,3 +1324,4 @@ window.addEventListener('beforeunload', () => {
   game.scene.getScene('GameScene')?.saveGameState();
   game.destroy(true);
 });
+}
