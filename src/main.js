@@ -2,6 +2,16 @@ import Phaser from 'phaser';
 import './style.css';
 import { createLeaderboardClient } from './leaderboard.js';
 import { createAnnouncementsClient } from './announcements.js';
+import {
+  DAILY_MISSION_DEFINITIONS,
+  DAILY_ALL_CLEAR_REWARD,
+  getTokyoDateKey,
+  createDailyMissionState,
+  isValidDailyMissionState,
+  addDailyMissionProgress,
+  claimDailyMissionReward,
+  claimDailyAllClearReward,
+} from './daily-missions.js';
 
 let leaderboardClient = null;
 let worldChampionStatus = null;
@@ -25,6 +35,7 @@ class GameScene extends Phaser.Scene {
     this.saveAvailable = true;
     this.saveRecovered = false;
     this.stats = { manualMines: 0, crystalsEarned: 0, facilitiesBought: 0, upgradesBought: 0, playSeconds: 0 };
+    this.dailyMissions = null;
     this.language = localStorage.getItem('crystal-factory-language') || 'ja';
     this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
     this.audioContext = null;
@@ -106,6 +117,7 @@ class GameScene extends Phaser.Scene {
   create() {
     const { width, height } = this.scale;
     this.loadGameState();
+    this.ensureDailyMissionState();
     this.unlockedBadges = new Set(this.getBadges().filter((badge) => this.stats.crystalsEarned >= badge.threshold).map((badge) => badge.id));
 
     this.cameras.main.setBackgroundColor('#101827');
@@ -209,6 +221,8 @@ class GameScene extends Phaser.Scene {
         if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
           this.stats.crystalsEarned += production;
+          this.recordDailyProgress('automaticCrystals', production, false);
+          this.recordDailyProgress('crystalsEarned', production, false);
           leaderboardClient?.syncScore(this.stats.crystalsEarned);
           this.checkBadgeUnlocks();
           this.updateCrystalEvolution();
@@ -223,6 +237,7 @@ class GameScene extends Phaser.Scene {
     this.updateShopUI();
     this.updateSaveStatus();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.stats.playSeconds += 1; } });
+    this.time.addEvent({ delay: 30000, loop: true, callback: () => this.ensureDailyMissionState() });
     this.refreshLanguage();
     this.createCrystalEffects();
     this.game.events.emit('crystal-factory-scene-ready', this);
@@ -242,6 +257,7 @@ class GameScene extends Phaser.Scene {
       offlineProductionPerSecond: save.offlineProductionPerSecond,
       savedAt: save.savedAt,
       stats: save.stats,
+      ...(save.version >= 7 ? { dailyMissions: save.dailyMissions } : {}),
     });
     let hash = 0x811c9dc5;
     for (let index = 0; index < payload.length; index += 1) {
@@ -253,7 +269,7 @@ class GameScene extends Phaser.Scene {
 
   parseAndValidateSave(rawSave) {
     const save = JSON.parse(rawSave);
-    if (![1, 2, 3, 4, 5, 6].includes(save?.version)) return null;
+    if (![1, 2, 3, 4, 5, 6, 7].includes(save?.version)) return null;
 
     const fields = {
       crystals: Number(save.crystals ?? 0),
@@ -280,6 +296,8 @@ class GameScene extends Phaser.Scene {
       stats[key] = value;
     }
 
+    if (save.version >= 7 && !isValidDailyMissionState(save.dailyMissions)) return null;
+
     if (save.version >= 6) {
       if (!Number.isSafeInteger(save.revision) || save.revision < 1 ||
           typeof save.checksum !== 'string' ||
@@ -301,6 +319,7 @@ class GameScene extends Phaser.Scene {
     this.pickaxeLevel = Math.floor(fields.pickaxeLevel);
     this.minerUpgradeLevel = Math.floor(fields.minerUpgradeLevel);
     this.stats = { ...this.stats, ...save.stats };
+    this.dailyMissions = isValidDailyMissionState(save.dailyMissions) ? save.dailyMissions : null;
 
     const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
     const currentProduction = this.getProductionPerSecond();
@@ -353,7 +372,7 @@ class GameScene extends Phaser.Scene {
         : this.getProductionPerSecond();
       const previousRaw = window.localStorage.getItem(this.saveKey);
       const save = {
-        version: 6,
+        version: 7,
         revision: (this.saveRevision || 0) + 1,
         crystals: this.crystals,
         autoMiners: this.autoMiners,
@@ -363,6 +382,7 @@ class GameScene extends Phaser.Scene {
         offlineProductionPerSecond: savedProduction,
         savedAt,
         stats: this.stats,
+        dailyMissions: this.dailyMissions || createDailyMissionState(),
       };
       save.checksum = this.getSaveChecksum(save);
 
@@ -379,6 +399,56 @@ class GameScene extends Phaser.Scene {
       this.saveAvailable = false;
     }
     this.updateSaveStatus();
+  }
+
+  ensureDailyMissionState() {
+    const today = getTokyoDateKey();
+    if (!isValidDailyMissionState(this.dailyMissions) || this.dailyMissions.dateKey !== today) {
+      this.dailyMissions = createDailyMissionState(today);
+      this.saveGameState();
+      if (typeof renderDailyMissions === 'function' && dailyMissionsPanel && !dailyMissionsPanel.hidden) {
+        renderDailyMissions();
+      }
+    }
+    return this.dailyMissions;
+  }
+
+  recordDailyProgress(metric, amount, save = true) {
+    this.ensureDailyMissionState();
+    addDailyMissionProgress(this.dailyMissions, metric, amount);
+    if (typeof renderDailyMissions === 'function' && dailyMissionsPanel && !dailyMissionsPanel.hidden) {
+      renderDailyMissions();
+    }
+    if (save) this.saveGameState();
+  }
+
+  claimMission(missionId) {
+    this.ensureDailyMissionState();
+    const reward = claimDailyMissionReward(this.dailyMissions, missionId);
+    if (!reward) return false;
+    this.applyMissionReward(reward);
+    return true;
+  }
+
+  claimAllDailyMissions() {
+    this.ensureDailyMissionState();
+    const reward = claimDailyAllClearReward(this.dailyMissions);
+    if (!reward) return false;
+    this.applyMissionReward(reward);
+    return true;
+  }
+
+  applyMissionReward(reward) {
+    this.crystals += reward;
+    this.stats.crystalsEarned += reward;
+    leaderboardClient?.syncScore(this.stats.crystalsEarned);
+    this.checkBadgeUnlocks();
+    this.updateCrystalEvolution();
+    this.updateResourceDisplay();
+    this.updateShopUI();
+    this.playSound('reward');
+    this.saveGameState();
+    if (typeof renderDailyMissions === 'function') renderDailyMissions();
   }
 
   formatOfflineDuration(totalSeconds) {
@@ -428,6 +498,8 @@ class GameScene extends Phaser.Scene {
     button.on('pointerdown', () => {
       this.crystals += this.offlineReward;
       this.stats.crystalsEarned += this.offlineReward;
+      this.recordDailyProgress('crystalsEarned', this.offlineReward, false);
+      this.recordDailyProgress('automaticCrystals', this.offlineReward, false);
       leaderboardClient?.syncScore(this.stats.crystalsEarned);
       this.checkBadgeUnlocks();
       this.updateCrystalEvolution();
@@ -503,9 +575,9 @@ class GameScene extends Phaser.Scene {
     if (cost === undefined || this.crystals < cost) return;
 
     this.crystals -= cost;
-    if (type === 'autoMiner') { this.autoMiners += 1; this.stats.facilitiesBought += 1; }
-    if (type === 'pickaxe') { this.pickaxeLevel += 1; this.stats.upgradesBought += 1; }
-    if (type === 'minerUpgrade') { this.minerUpgradeLevel += 1; this.stats.upgradesBought += 1; }
+    if (type === 'autoMiner') { this.autoMiners += 1; this.stats.facilitiesBought += 1; this.recordDailyProgress('facilitiesBought', 1, false); }
+    if (type === 'pickaxe') { this.pickaxeLevel += 1; this.stats.upgradesBought += 1; this.recordDailyProgress('upgradesBought', 1, false); }
+    if (type === 'minerUpgrade') { this.minerUpgradeLevel += 1; this.stats.upgradesBought += 1; this.recordDailyProgress('upgradesBought', 1, false); }
     this.playSound(type.includes('Upgrade') || type === 'pickaxe' ? 'upgrade' : 'buy');
 
     this.updateResourceDisplay();
@@ -730,6 +802,8 @@ class GameScene extends Phaser.Scene {
     this.crystals += amount;
     this.stats.manualMines += 1;
     this.stats.crystalsEarned += amount;
+    this.recordDailyProgress('manualMines', 1, false);
+    this.recordDailyProgress('crystalsEarned', amount, false);
     leaderboardClient?.syncScore(this.stats.crystalsEarned);
     this.checkBadgeUnlocks();
     this.updateCrystalEvolution();
@@ -792,6 +866,14 @@ const statsContent = document.querySelector('#stats-content');
 const closeStats = document.querySelector('#stats-close');
 
 
+const dailyMissionsButton = document.querySelector('#daily-missions-toggle');
+const dailyMissionsPanel = document.querySelector('#daily-missions-panel');
+const dailyMissionsContent = document.querySelector('#daily-missions-content');
+const dailyMissionsClose = document.querySelector('#daily-missions-close');
+const dailyMissionsTitle = document.querySelector('#daily-missions-title');
+const dailyMissionsCount = document.querySelector('#daily-missions-count');
+const dailyMissionsAllClear = document.querySelector('#daily-missions-all-clear');
+
 const badgesButton = document.querySelector('#badges-toggle');
 const badgesPanel = document.querySelector('#badges-panel');
 const badgesContent = document.querySelector('#badges-content');
@@ -803,6 +885,97 @@ document.addEventListener('crystal-factory-world-champion-updated', (event) => {
     ? event.detail.isWorldChampion
     : null;
   if (!badgesPanel.hidden) renderBadges();
+});
+
+function renderDailyMissions() {
+  if (!activeScene || !activeScene.sys.isActive()) return;
+  const ja = getPreferredLanguage() === 'ja';
+  const state = activeScene.ensureDailyMissionState();
+  const completed = state.missions.filter((mission) => {
+    const definition = DAILY_MISSION_DEFINITIONS.find((item) => item.id === mission.id);
+    return mission.progress >= definition.target;
+  }).length;
+  dailyMissionsTitle.textContent = ja ? 'デイリーミッション' : 'DAILY MISSIONS';
+  dailyMissionsCount.textContent = ja
+    ? `${completed} / 3 ミッション達成 · ${state.dateKey} (JST)`
+    : `${completed} / 3 COMPLETED · ${state.dateKey} (JST)`;
+  dailyMissionsContent.replaceChildren();
+
+  for (const mission of state.missions) {
+    const definition = DAILY_MISSION_DEFINITIONS.find((item) => item.id === mission.id);
+    const isComplete = mission.progress >= definition.target;
+    const card = document.createElement('article');
+    card.className = `daily-mission-card${mission.claimed ? ' is-claimed' : isComplete ? ' is-complete' : ''}`;
+
+    const heading = document.createElement('div');
+    heading.className = 'daily-mission-heading';
+    const name = document.createElement('strong');
+    name.textContent = ja ? definition.titleJa : definition.titleEn;
+    const reward = document.createElement('span');
+    reward.textContent = `+${definition.reward} ◆`;
+    heading.append(name, reward);
+
+    const description = document.createElement('p');
+    description.textContent = ja ? definition.descriptionJa : definition.descriptionEn;
+
+    const progressLine = document.createElement('div');
+    progressLine.className = 'daily-mission-progress-line';
+    const progressText = document.createElement('span');
+    progressText.textContent = `${Math.min(mission.progress, definition.target).toLocaleString()} / ${definition.target.toLocaleString()}`;
+    const status = document.createElement('span');
+    status.textContent = mission.claimed
+      ? (ja ? '受取済み' : 'CLAIMED')
+      : isComplete ? (ja ? '達成！' : 'COMPLETE') : (ja ? '進行中' : 'IN PROGRESS');
+    progressLine.append(progressText, status);
+
+    const track = document.createElement('div');
+    track.className = 'daily-mission-track';
+    const fill = document.createElement('div');
+    fill.className = 'daily-mission-fill';
+    fill.style.width = `${Math.min(100, mission.progress / definition.target * 100)}%`;
+    track.append(fill);
+
+    const claim = document.createElement('button');
+    claim.type = 'button';
+    claim.className = 'daily-mission-claim';
+    claim.dataset.missionId = mission.id;
+    claim.disabled = !isComplete || mission.claimed;
+    claim.textContent = mission.claimed
+      ? (ja ? '受取済み' : 'CLAIMED')
+      : isComplete ? (ja ? '報酬を受け取る' : 'CLAIM REWARD') : (ja ? '未達成' : 'NOT COMPLETE');
+
+    card.append(heading, description, progressLine, track, claim);
+    dailyMissionsContent.append(card);
+  }
+
+  const allClaimed = state.missions.every((mission) => mission.claimed);
+  dailyMissionsAllClear.disabled = !allClaimed || state.allClearClaimed;
+  dailyMissionsAllClear.textContent = state.allClearClaimed
+    ? (ja ? '全達成ボーナス受取済み' : 'ALL-CLEAR BONUS CLAIMED')
+    : ja ? `全ミッション達成ボーナス +${DAILY_ALL_CLEAR_REWARD} ◆`
+      : `ALL-CLEAR BONUS +${DAILY_ALL_CLEAR_REWARD} ◆`;
+}
+
+function openDailyMissions() {
+  renderDailyMissions();
+  dailyMissionsPanel.hidden = false;
+  dailyMissionsPanel.setAttribute('aria-hidden', 'false');
+}
+function hideDailyMissions() {
+  dailyMissionsPanel.hidden = true;
+  dailyMissionsPanel.setAttribute('aria-hidden', 'true');
+}
+dailyMissionsButton.addEventListener('click', openDailyMissions);
+dailyMissionsClose.addEventListener('click', hideDailyMissions);
+dailyMissionsPanel.addEventListener('click', (event) => {
+  if (event.target === dailyMissionsPanel) hideDailyMissions();
+});
+dailyMissionsContent.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-mission-id]');
+  if (button && activeScene?.claimMission(button.dataset.missionId)) renderDailyMissions();
+});
+dailyMissionsAllClear.addEventListener('click', () => {
+  if (activeScene?.claimAllDailyMissions()) renderDailyMissions();
 });
 
 function renderBadges() {
@@ -876,6 +1049,8 @@ function updateToolbarLabels() {
   soundButton.textContent = soundEnabled ? (ja ? '効果音: ON' : 'Sound: ON') : (ja ? '効果音: OFF' : 'Sound: OFF');
   statsButton.textContent = ja ? '統計' : 'Statistics';
   badgesButton.textContent = ja ? 'バッジ' : 'Badges';
+  dailyMissionsButton.textContent = ja ? 'ミッション' : 'Missions';
+  if (!dailyMissionsPanel.hidden) renderDailyMissions();
   announcementsClient.refreshLanguage();
   document.documentElement.lang = ja ? 'ja' : 'en';
   document.querySelector('.game-hint').textContent = ja
@@ -953,6 +1128,7 @@ languageButton.addEventListener('click', () => {
   updateToolbarLabels();
   leaderboardClient?.refreshLanguage();
   if (!statsPanel.hidden) renderStatistics();
+  if (!dailyMissionsPanel.hidden) renderDailyMissions();
 });
 
 soundButton.addEventListener('click', () => {
@@ -983,6 +1159,7 @@ statsPanel.addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !statsPanel.hidden) hideStatistics();
   if (event.key === 'Escape' && !badgesPanel.hidden) hideBadges();
+  if (event.key === 'Escape' && !dailyMissionsPanel.hidden) hideDailyMissions();
 });
 
 updateToolbarLabels();
