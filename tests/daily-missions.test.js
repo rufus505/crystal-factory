@@ -25,13 +25,19 @@ test('Tokyo date key follows Japan time', () => {
 });
 
 test('progress is capped at the mission target', () => {
-  const state = createDailyMissionState('2026-12-16');
-  const mission = state.missions.find((item) =>
-    DAILY_MISSION_DEFINITIONS.find((definition) => definition.id === item.id).metric === 'manualMines');
-  if (!mission) return;
-  const definition = DAILY_MISSION_DEFINITIONS.find((item) => item.id === mission.id);
-  addDailyMissionProgress(state, 'manualMines', definition.target + 100);
-  assert.equal(mission.progress, definition.target);
+  const manual = DAILY_MISSION_DEFINITIONS.find((item) => item.metric === 'manualMines');
+  const state = {
+    dateKey: '2026-12-16',
+    missions: [
+      { id: manual.id, progress: 0, claimed: false },
+      { id: 'crystal-collector', progress: 0, claimed: false },
+      { id: 'factory-builder', progress: 0, claimed: false },
+    ],
+    allClearClaimed: false,
+  };
+  assert.equal(isValidDailyMissionState(state), true);
+  addDailyMissionProgress(state, 'manualMines', manual.target + 100);
+  assert.equal(state.missions[0].progress, manual.target);
 });
 
 test('mission and all-clear rewards can only be claimed once', () => {
