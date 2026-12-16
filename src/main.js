@@ -1050,13 +1050,17 @@ function updateToolbarLabels() {
   statsButton.textContent = ja ? '統計' : 'Statistics';
   badgesButton.textContent = ja ? 'バッジ' : 'Badges';
   dailyMissionsButton.textContent = ja ? 'ミッション' : 'Missions';
+  dailyMissionsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
+  document.querySelector('.daily-missions-note').textContent = ja
+    ? '毎日 0:00（日本時間）にミッションが更新されます。'
+    : 'Missions reset daily at 00:00 Japan time.';
   if (!dailyMissionsPanel.hidden) renderDailyMissions();
   announcementsClient.refreshLanguage();
   document.documentElement.lang = ja ? 'ja' : 'en';
   document.querySelector('.game-hint').textContent = ja
     ? '結晶をクリックして資源を集め、施設を拡張しよう'
     : 'Click crystals, collect resources, and expand your factory.';
-  document.querySelector('footer').textContent = 'PHASE 10 · WORLD CHAMPION';
+  document.querySelector('footer').textContent = 'PHASE 12 · DAILY MISSIONS';
   document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
 }
 
@@ -1156,6 +1160,10 @@ closeStats.addEventListener('click', hideStatistics);
 statsPanel.addEventListener('click', (event) => {
   if (event.target === statsPanel) hideStatistics();
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') activeScene?.ensureDailyMissionState();
+});
+
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !statsPanel.hidden) hideStatistics();
   if (event.key === 'Escape' && !badgesPanel.hidden) hideBadges();
