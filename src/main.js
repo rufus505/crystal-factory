@@ -228,6 +228,7 @@ class GameScene extends Phaser.Scene {
       delay: 1000,
       loop: true,
       callback: () => {
+        if (typeof renderMissionShop === 'function' && missionShopPanel && !missionShopPanel.hidden) renderMissionShop();
         const production = this.getProductionPerSecond();
         if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
@@ -932,6 +933,12 @@ const dailyMissionsClose = document.querySelector('#daily-missions-close');
 const dailyMissionsTitle = document.querySelector('#daily-missions-title');
 const dailyMissionsCount = document.querySelector('#daily-missions-count');
 const dailyMissionsAllClear = document.querySelector('#daily-missions-all-clear');
+const missionShopButton = document.querySelector('#mission-shop-toggle');
+const missionShopPanel = document.querySelector('#mission-shop-panel');
+const missionShopContent = document.querySelector('#mission-shop-content');
+const missionShopClose = document.querySelector('#mission-shop-close');
+const missionShopBalance = document.querySelector('#mission-shop-balance');
+const missionShopActiveBoosts = document.querySelector('#mission-shop-active-boosts');
 
 const badgesButton = document.querySelector('#badges-toggle');
 const badgesPanel = document.querySelector('#badges-panel');
@@ -956,8 +963,8 @@ function renderDailyMissions() {
   }).length;
   dailyMissionsTitle.textContent = ja ? 'デイリーミッション' : 'DAILY MISSIONS';
   dailyMissionsCount.textContent = ja
-    ? `${completed} / 3 ミッション達成 · ${state.dateKey} (JST)`
-    : `${completed} / 3 COMPLETED · ${state.dateKey} (JST)`;
+    ? `${completed} / 3 ミッション達成 · ${state.dateKey} (JST) · 所持 ${activeScene.missionPoints} pt`
+    : `${completed} / 3 COMPLETED · ${state.dateKey} (JST) · ${activeScene.missionPoints} PTS`;
   dailyMissionsContent.replaceChildren();
 
   for (const mission of state.missions) {
@@ -971,7 +978,7 @@ function renderDailyMissions() {
     const name = document.createElement('strong');
     name.textContent = ja ? definition.titleJa : definition.titleEn;
     const reward = document.createElement('span');
-    reward.textContent = `+${definition.reward} ◆`;
+    reward.textContent = `+${definition.reward} ${ja ? 'ポイント' : 'PTS'}`;
     heading.append(name, reward);
 
     const description = document.createElement('p');
@@ -1011,10 +1018,61 @@ function renderDailyMissions() {
   dailyMissionsAllClear.disabled = !allClaimed || state.allClearClaimed;
   dailyMissionsAllClear.textContent = state.allClearClaimed
     ? (ja ? '全達成ボーナス受取済み' : 'ALL-CLEAR BONUS CLAIMED')
-    : ja ? `全ミッション達成ボーナス +${DAILY_ALL_CLEAR_REWARD} ◆`
-      : `ALL-CLEAR BONUS +${DAILY_ALL_CLEAR_REWARD} ◆`;
+    : ja ? `全ミッション達成ボーナス +${DAILY_ALL_CLEAR_REWARD} ポイント`
+      : `ALL-CLEAR BONUS +${DAILY_ALL_CLEAR_REWARD} PTS`;
 }
 
+function renderMissionShop() {
+  if (!activeScene || !activeScene.sys.isActive()) return;
+  const ja = getPreferredLanguage() === 'ja';
+  missionShopBalance.textContent = ja ? `所持ポイント：${activeScene.missionPoints} pt` : `MISSION POINTS: ${activeScene.missionPoints}`;
+  const active = ['click', 'production'].map((type) => {
+    const remaining = activeScene.getBoostRemaining(type);
+    if (!remaining) return null;
+    const item = MISSION_SHOP_ITEMS.find((entry) => entry.type === 'boost' && entry.boost === type);
+    return (ja ? item.nameJa : item.nameEn) + ' ' + Math.ceil(remaining / 1000) + 's';
+  }).filter(Boolean);
+  missionShopActiveBoosts.textContent = active.length
+    ? (ja ? '有効中：' : 'ACTIVE: ') + active.join(' · ')
+    : (ja ? '有効なブーストはありません' : 'NO ACTIVE BOOSTS');
+  missionShopContent.replaceChildren();
+  for (const item of MISSION_SHOP_ITEMS) {
+    const owned = item.type === 'badge' && activeScene.purchasedMissionBadges.includes(item.id);
+    const card = document.createElement('article');
+    card.className = 'mission-shop-item';
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = item.icon + ' ' + (ja ? item.nameJa : item.nameEn);
+    const description = document.createElement('p');
+    description.textContent = ja ? item.descJa : item.descEn;
+    info.append(title, description);
+    const buy = document.createElement('button');
+    buy.type = 'button';
+    buy.dataset.shopItemId = item.id;
+    buy.disabled = owned || activeScene.missionPoints < item.cost;
+    buy.textContent = owned ? (ja ? '交換済み' : 'OWNED') : item.cost + (ja ? ' ptで交換' : ' PTS · EXCHANGE');
+    card.append(info, buy);
+    missionShopContent.append(card);
+  }
+}
+function openMissionShop() {
+  renderMissionShop();
+  missionShopPanel.hidden = false;
+  missionShopPanel.setAttribute('aria-hidden', 'false');
+}
+function hideMissionShop() {
+  missionShopPanel.hidden = true;
+  missionShopPanel.setAttribute('aria-hidden', 'true');
+}
+missionShopButton.addEventListener('click', openMissionShop);
+missionShopClose.addEventListener('click', hideMissionShop);
+missionShopPanel.addEventListener('click', (event) => {
+  if (event.target === missionShopPanel) hideMissionShop();
+});
+missionShopContent.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-shop-item-id]');
+  if (button && activeScene?.buyMissionShopItem(button.dataset.shopItemId)) renderMissionShop();
+});
 function openDailyMissions() {
   renderDailyMissions();
   dailyMissionsPanel.hidden = false;
@@ -1048,14 +1106,17 @@ function renderBadges() {
     descJa: '世界ランキング1位の間だけ有効。順位が変わると自動解除。',
     descEn: 'Exclusive to the current global #1. Automatically removed when rank changes.',
   };
-  const allBadges = [championBadge, ...badges];
-  const unlocked = badges.filter((badge) => earned >= badge.threshold).length + (worldChampionStatus === true ? 1 : 0);
+  const shopBadges = MISSION_SHOP_BADGES.map((item) => ({ ...item, threshold: 0, missionShop: true }));
+  const allBadges = [championBadge, ...badges, ...shopBadges];
+  const unlocked = badges.filter((badge) => earned >= badge.threshold).length +
+    shopBadges.filter((badge) => activeScene.purchasedMissionBadges.includes(badge.id)).length +
+    (worldChampionStatus === true ? 1 : 0);
   document.querySelector('#badges-title').textContent = ja ? 'バッジコレクション' : 'BADGE COLLECTION';
   badgesCount.textContent = ja ? `${unlocked} / ${allBadges.length} 個獲得` : `${unlocked} / ${allBadges.length} UNLOCKED`;
   badgesContent.replaceChildren();
   for (const badge of allBadges) {
     const isWorldChampion = badge.id === 'world-champion';
-    const isUnlocked = isWorldChampion ? worldChampionStatus === true : earned >= badge.threshold;
+    const isUnlocked = isWorldChampion ? worldChampionStatus === true : badge.missionShop ? activeScene.purchasedMissionBadges.includes(badge.id) : earned >= badge.threshold;
     const card = document.createElement('article');
     card.className = `badge-card ${isUnlocked ? 'unlocked' : 'locked'}${isWorldChampion ? ' world-champion' : ''}`;
     const emblem = document.createElement('div');
@@ -1069,7 +1130,9 @@ function renderBadges() {
     const description = document.createElement('p');
     description.textContent = ja ? badge.descJa : badge.descEn;
     const requirement = document.createElement('small');
-    requirement.textContent = isWorldChampion
+    requirement.textContent = badge.missionShop
+      ? (isUnlocked ? (ja ? 'ミッションショップで交換済み' : 'PURCHASED FROM MISSION SHOP') : (ja ? 'ミッションショップで交換' : 'AVAILABLE IN MISSION SHOP'))
+      : isWorldChampion
       ? (worldChampionStatus === true
         ? (ja ? '現在の世界ランキング1位' : 'CURRENT GLOBAL #1')
         : worldChampionStatus === null
@@ -1109,6 +1172,11 @@ function updateToolbarLabels() {
   statsButton.textContent = ja ? '統計' : 'Statistics';
   badgesButton.textContent = ja ? 'バッジ' : 'Badges';
   dailyMissionsButton.textContent = ja ? 'ミッション' : 'Missions';
+  missionShopButton.textContent = ja ? 'ミッションショップ' : 'MISSION SHOP';
+  missionShopClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
+  document.querySelector('#mission-shop-title').textContent = ja ? 'ミッションショップ' : 'MISSION SHOP';
+  document.querySelector('#mission-shop-note').textContent = ja ? 'ミッションポイントで限定バッジや一時ブーストを交換できます。' : 'Exchange mission points for exclusive badges and temporary boosts.';
+  if (!missionShopPanel.hidden) renderMissionShop();
   dailyMissionsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   document.querySelector('.daily-missions-note').textContent = ja
     ? '毎日 0:00（日本時間）にミッションが更新されます。'
@@ -1227,6 +1295,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !statsPanel.hidden) hideStatistics();
   if (event.key === 'Escape' && !badgesPanel.hidden) hideBadges();
   if (event.key === 'Escape' && !dailyMissionsPanel.hidden) hideDailyMissions();
+  if (event.key === 'Escape' && !missionShopPanel.hidden) hideMissionShop();
 });
 
 updateToolbarLabels();
