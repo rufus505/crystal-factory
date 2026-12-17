@@ -1,5 +1,6 @@
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
 import { createGameConfig } from './game/config/game-config.js';
+import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS } from './game/config/game-data.js';
 import {
   DAILY_MISSION_DEFINITIONS,
   DAILY_ALL_CLEAR_REWARD,
@@ -14,8 +15,6 @@ import {
 export function startGame(Phaser) {
 let leaderboardClient = null;
 let worldChampionStatus = null;
-import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS } from './game/config/game-data.js';
-
 let announcementsClient = null;
 let leaderboardClientPromise = null;
 
