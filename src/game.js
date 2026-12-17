@@ -1152,6 +1152,16 @@ const missionShopContent = document.querySelector('#mission-shop-content');
 const missionShopClose = document.querySelector('#mission-shop-close');
 const missionShopBalance = document.querySelector('#mission-shop-balance');
 const missionShopActiveBoosts = document.querySelector('#mission-shop-active-boosts');
+const prestigeButton = document.querySelector('#prestige-toggle');
+const prestigePanel = document.querySelector('#prestige-panel');
+const prestigeClose = document.querySelector('#prestige-close');
+const prestigeSummary = document.querySelector('#prestige-summary');
+const prestigeBalance = document.querySelector('#prestige-balance');
+const prestigeRequirement = document.querySelector('#prestige-requirement');
+const prestigeProgress = document.querySelector('#prestige-progress');
+const prestigeNext = document.querySelector('#prestige-next');
+const prestigeReset = document.querySelector('#prestige-reset');
+const prestigeTree = document.querySelector('#prestige-tree');
 
 const badgesButton = document.querySelector('#badges-toggle');
 const badgesPanel = document.querySelector('#badges-panel');
@@ -1328,6 +1338,84 @@ badgesPanel.addEventListener('click', (event) => {
   if (event.target === badgesPanel) hideBadges();
 });
 
+function renderPrestigePanel() {
+  if (!activeScene || !activeScene.sys.isActive()) return;
+  const ja = getPreferredLanguage() === 'ja';
+  const requirement = activeScene.getPrestigeRequirement();
+  const balance = activeScene.crystals;
+  const progress = Math.min(100, balance / requirement * 100);
+  prestigeSummary.textContent = ja
+    ? `転生回数：${activeScene.prestigeCount}回 · 永続ポイント：${activeScene.prestigePoints} pt`
+    : `REBIRTHS: ${activeScene.prestigeCount} · PRESTIGE POINTS: ${activeScene.prestigePoints}`;
+  prestigeBalance.textContent = ja ? `現在のクリスタル：${balance.toLocaleString()}` : `CURRENT CRYSTALS: ${balance.toLocaleString()}`;
+  prestigeRequirement.textContent = ja ? `次の転生条件：${requirement.toLocaleString()} クリスタル` : `NEXT REBIRTH: ${requirement.toLocaleString()} CRYSTALS`;
+  prestigeProgress.style.width = `${progress}%`;
+  prestigeNext.textContent = ja
+    ? `進捗：${progress.toFixed(1)}% · 転生後の残高：${Math.max(0, balance - requirement).toLocaleString()}`
+    : `PROGRESS: ${progress.toFixed(1)}% · CARRYOVER: ${Math.max(0, balance - requirement).toLocaleString()}`;
+  prestigeReset.disabled = balance < requirement;
+  prestigeReset.textContent = balance >= requirement
+    ? (ja ? '転生を実行する（+1 永続ポイント）' : 'REBIRTH NOW (+1 PRESTIGE POINT)')
+    : (ja ? `あと ${(requirement - balance).toLocaleString()} 個で転生可能` : `${(requirement - balance).toLocaleString()} MORE CRYSTALS REQUIRED`);
+  document.querySelector('#prestige-title').textContent = ja ? '転生システム' : 'PRESTIGE SYSTEM';
+  document.querySelector('#prestige-tree-title').textContent = ja ? '永続強化スキルツリー' : 'PERMANENT SKILL TREE';
+  document.querySelector('#prestige-tree-description').textContent = ja
+    ? '転生で獲得したポイントを使って強化を解放します。解放したスキルは転生後も維持されます。'
+    : 'Spend rebirth points to unlock permanent upgrades. Unlocked skills remain after every rebirth.';
+  document.querySelector('#prestige-note').textContent = ja
+    ? '転生すると施設・通常アップグレード・ミッションポイント・一時ブーストがリセットされます。余剰クリスタル、実績、累計記録、永続強化は保持されます。'
+    : 'Rebirth resets facilities, normal upgrades, mission points and temporary boosts. Carryover crystals, achievements, lifetime records and permanent skills are kept.';
+  prestigeTree.replaceChildren();
+  for (const upgrade of PRESTIGE_UPGRADE_DEFINITIONS) {
+    const owned = activeScene.prestigeUpgrades.includes(upgrade.id);
+    const unlocked = upgrade.requires.every((id) => activeScene.prestigeUpgrades.includes(id));
+    const canBuy = !owned && unlocked && activeScene.prestigePoints >= upgrade.cost;
+    const card = document.createElement('article');
+    card.className = `prestige-node${owned ? ' is-owned' : canBuy ? ' is-available' : ''}`;
+    const title = document.createElement('strong');
+    title.textContent = ja ? upgrade.nameJa : upgrade.nameEn;
+    const description = document.createElement('p');
+    description.textContent = ja ? upgrade.descJa : upgrade.descEn;
+    const details = document.createElement('small');
+    details.textContent = owned ? (ja ? '解放済み · 永続' : 'UNLOCKED · PERMANENT')
+      : `${upgrade.cost} ${ja ? 'ポイント' : 'POINTS'}${unlocked ? '' : (ja ? ' · 前提スキル未解放' : ' · REQUIREMENTS LOCKED')}`;
+    const buy = document.createElement('button');
+    buy.type = 'button';
+    buy.dataset.prestigeUpgrade = upgrade.id;
+    buy.disabled = !canBuy;
+    buy.textContent = owned ? (ja ? '解放済み' : 'UNLOCKED') : (ja ? 'スキルを解放' : 'UNLOCK SKILL');
+    card.append(title, description, details, buy);
+    prestigeTree.append(card);
+  }
+}
+
+function openPrestige() {
+  renderPrestigePanel();
+  setPanelVisibility(prestigePanel, true);
+}
+function hidePrestige() {
+  setPanelVisibility(prestigePanel, false);
+}
+prestigeButton.addEventListener('click', openPrestige);
+prestigeClose.addEventListener('click', hidePrestige);
+prestigePanel.addEventListener('click', (event) => {
+  if (event.target === prestigePanel) hidePrestige();
+});
+prestigeReset.addEventListener('click', () => {
+  if (!activeScene || activeScene.crystals < activeScene.getPrestigeRequirement()) return;
+  const ja = getPreferredLanguage() === 'ja';
+  const requirement = activeScene.getPrestigeRequirement().toLocaleString();
+  const carryover = (activeScene.crystals - activeScene.getPrestigeRequirement()).toLocaleString();
+  const message = ja
+    ? `転生を実行しますか？\n\n必要数：${requirement}\n転生後のクリスタル：${carryover}\n永続ポイント：+1\n\n施設・通常強化・ミッションポイント・一時ブーストはリセットされます。`
+    : `Start rebirth?\n\nCost: ${requirement}\nCrystal carryover: ${carryover}\nPrestige points: +1\n\nFacilities, normal upgrades, mission points and temporary boosts will reset.`;
+  if (window.confirm(message)) activeScene.performPrestige();
+});
+prestigeTree.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-prestige-upgrade]');
+  if (button && activeScene?.buyPrestigeUpgrade(button.dataset.prestigeUpgrade)) renderPrestigePanel();
+});
+
 function getPreferredLanguage() {
   return localStorage.getItem('crystal-factory-language') === 'en' ? 'en' : 'ja';
 }
@@ -1356,10 +1444,13 @@ function updateToolbarLabels() {
   badgesButton.textContent = ja ? 'バッジ' : 'Badges';
   dailyMissionsButton.textContent = ja ? 'ミッション' : 'Missions';
   missionShopButton.textContent = ja ? 'ミッションショップ' : 'MISSION SHOP';
+  prestigeButton.textContent = ja ? '転生' : 'PRESTIGE';
+  prestigeClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   missionShopClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   document.querySelector('#mission-shop-title').textContent = ja ? 'ミッションショップ' : 'MISSION SHOP';
   document.querySelector('#mission-shop-note').textContent = ja ? 'ミッションポイントで限定バッジや一時ブーストを交換できます。' : 'Exchange mission points for exclusive badges and temporary boosts.';
   if (!missionShopPanel.hidden) renderMissionShop();
+  if (!prestigePanel.hidden) renderPrestigePanel();
   dailyMissionsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   document.querySelector('.daily-missions-note').textContent = ja
     ? '毎日 0:00（日本時間）にミッションが更新されます。'
@@ -1478,6 +1569,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !badgesPanel.hidden) hideBadges();
   if (event.key === 'Escape' && !dailyMissionsPanel.hidden) hideDailyMissions();
   if (event.key === 'Escape' && !missionShopPanel.hidden) hideMissionShop();
+  if (event.key === 'Escape' && !prestigePanel.hidden) hidePrestige();
 });
 
 updateToolbarLabels();
