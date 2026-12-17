@@ -1039,8 +1039,13 @@ const settingsClose = document.querySelector('#settings-close');
 const settingsTitle = document.querySelector('#settings-title');
 const settingsLanguageLabel = document.querySelector('#settings-language-label');
 const settingsSoundLabel = document.querySelector('#settings-sound-label');
+const settingsBgmLabel = document.querySelector('#settings-bgm-label');
 const languageButton = document.querySelector('#language-toggle');
 const soundButton = document.querySelector('#sound-toggle');
+const bgmButton = document.querySelector('#bgm-toggle');
+const bgmVolume = document.querySelector('#bgm-volume');
+const bgmVolumeLabel = document.querySelector('#bgm-volume-label');
+const bgmVolumeValue = document.querySelector('#bgm-volume-value');
 const statsButton = document.querySelector('#stats-toggle');
 const statsPanel = document.querySelector('#stats-panel');
 const statsContent = document.querySelector('#stats-content');
@@ -1243,6 +1248,8 @@ function getPreferredLanguage() {
 function updateToolbarLabels() {
   const ja = getPreferredLanguage() === 'ja';
   const soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
+  const bgmEnabled = localStorage.getItem('crystal-factory-bgm') !== 'off';
+  const bgmVolumePercent = Math.round(Math.min(1, Math.max(0, Number(localStorage.getItem('crystal-factory-bgm-volume') ?? 0.35))) * 100);
   settingsButton.textContent = ja ? '設定' : 'Settings';
   settingsTitle.textContent = ja ? '設定' : 'SETTINGS';
   settingsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
@@ -1250,6 +1257,12 @@ function updateToolbarLabels() {
   settingsSoundLabel.textContent = ja ? '効果音' : 'Sound effects';
   settingsLanguageLabel.nextElementSibling.textContent = ja ? '表示する言語を選択します。' : 'Choose the display language.';
   settingsSoundLabel.nextElementSibling.textContent = ja ? 'ゲーム内の効果音を切り替えます。' : 'Turn game sound effects on or off.';
+  settingsBgmLabel.textContent = 'BGM';
+  settingsBgmLabel.nextElementSibling.textContent = ja ? '幻想的なアンビエント音楽を再生します。' : 'Play a mysterious, ambient crystal soundtrack.';
+  bgmVolumeLabel.textContent = ja ? '音量' : 'Volume';
+  bgmButton.textContent = bgmEnabled ? (ja ? 'BGM: ON' : 'Music: ON') : (ja ? 'BGM: OFF' : 'Music: OFF');
+  bgmVolume.value = String(bgmVolumePercent);
+  bgmVolumeValue.value = bgmVolumePercent + '%';
   languageButton.textContent = ja ? 'Language: 日本語' : 'Language: English';
   soundButton.textContent = soundEnabled ? (ja ? '効果音: ON' : 'Sound: ON') : (ja ? '効果音: OFF' : 'Sound: OFF');
   statsButton.textContent = ja ? '統計' : 'Statistics';
@@ -1291,6 +1304,8 @@ async function activateScene(scene) {
   client.attachScene(scene);
   activeScene.language = getPreferredLanguage();
   activeScene.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
+  activeScene.bgmEnabled = localStorage.getItem('crystal-factory-bgm') !== 'off';
+  activeScene.setBgmVolume(Number(localStorage.getItem('crystal-factory-bgm-volume') ?? 0.35));
   activeScene.refreshLanguage();
   updateToolbarLabels();
 }
@@ -1335,6 +1350,20 @@ soundButton.addEventListener('click', () => {
     if (enabled) activeScene.playSound('mine');
   }
   updateToolbarLabels();
+});
+
+bgmButton.addEventListener('click', () => {
+  const enabled = localStorage.getItem('crystal-factory-bgm') === 'off';
+  localStorage.setItem('crystal-factory-bgm', enabled ? 'on' : 'off');
+  if (activeScene?.sys.isActive()) activeScene.setBgmEnabled(enabled);
+  updateToolbarLabels();
+});
+
+bgmVolume.addEventListener('input', () => {
+  const volume = Number(bgmVolume.value) / 100;
+  localStorage.setItem('crystal-factory-bgm-volume', String(volume));
+  if (activeScene?.sys.isActive()) activeScene.setBgmVolume(volume);
+  bgmVolumeValue.value = bgmVolume.value + '%';
 });
 
 statsButton.addEventListener('click', () => {
