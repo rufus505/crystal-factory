@@ -12,6 +12,14 @@ import {
   claimDailyAllClearReward,
 } from './daily-missions.js';
 
+const PRESTIGE_BASE_REQUIREMENT = 100_000_000;
+const PRESTIGE_UPGRADE_DEFINITIONS = [
+  { id: 'resonance', cost: 1, requires: [], nameJa: '共鳴核', nameEn: 'RESONANCE CORE', descJa: 'クリック威力と自動生産をそれぞれ10%強化', descEn: 'Increase click power and automatic production by 10%.', click: 0.10, production: 0.10 },
+  { id: 'precision', cost: 1, requires: ['resonance'], nameJa: '精密採掘', nameEn: 'PRECISION MINING', descJa: 'クリック採掘の威力を25%強化', descEn: 'Increase manual mining power by 25%.', click: 0.25, production: 0 },
+  { id: 'automation', cost: 1, requires: ['resonance'], nameJa: '自律機構', nameEn: 'AUTONOMOUS ENGINE', descJa: '自動生産量を25%強化', descEn: 'Increase automatic production by 25%.', click: 0, production: 0.25 },
+  { id: 'singularity', cost: 2, requires: ['precision', 'automation'], nameJa: '特異点', nameEn: 'SINGULARITY', descJa: 'クリック威力と自動生産をさらに25%強化', descEn: 'Further increase click power and automatic production by 25%.', click: 0.25, production: 0.25 },
+];
+
 export function startGame(Phaser) {
 performance.mark('cf:startGame-enter');
 let leaderboardClient = null;
@@ -45,6 +53,9 @@ class GameScene extends Phaser.Scene {
     this.currentCrystalStage = -1;
     this.pickaxeLevel = 0;
     this.minerUpgradeLevel = 0;
+    this.prestigeCount = 0;
+    this.prestigePoints = 0;
+    this.prestigeUpgrades = [];
     this.lastPlayedAt = null;
     this.offlineProductionPerSecond = 0;
     this.offlineElapsedSeconds = 0;
@@ -396,6 +407,7 @@ class GameScene extends Phaser.Scene {
       stats: save.stats,
       ...(save.version >= 7 ? { dailyMissions: save.dailyMissions } : {}),
       ...(save.version >= 8 ? { missionPoints: save.missionPoints, purchasedMissionBadges: save.purchasedMissionBadges, activeBoosts: save.activeBoosts } : {}),
+      ...(save.version >= 9 ? { prestigeCount: save.prestigeCount, prestigePoints: save.prestigePoints, prestigeUpgrades: save.prestigeUpgrades } : {}),
     });
     let hash = 0x811c9dc5;
     for (let index = 0; index < payload.length; index += 1) {
@@ -407,7 +419,7 @@ class GameScene extends Phaser.Scene {
 
   parseAndValidateSave(rawSave) {
     const save = JSON.parse(rawSave);
-    if (![1, 2, 3, 4, 5, 6, 7, 8].includes(save?.version)) return null;
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(save?.version)) return null;
 
     const fields = {
       crystals: Number(save.crystals ?? 0),
@@ -448,6 +460,14 @@ class GameScene extends Phaser.Scene {
       if (Object.keys(save.activeBoosts).some((type) => !['click', 'production'].includes(type))) return null;
     }
 
+    if (save.version >= 9) {
+      if (!Number.isSafeInteger(save.prestigeCount) || save.prestigeCount < 0 || save.prestigeCount > 1e6 ||
+          !Number.isSafeInteger(save.prestigePoints) || save.prestigePoints < 0 || save.prestigePoints > 1e9 ||
+          !Array.isArray(save.prestigeUpgrades) ||
+          save.prestigeUpgrades.some((id) => !PRESTIGE_UPGRADE_DEFINITIONS.some((item) => item.id === id)) ||
+          new Set(save.prestigeUpgrades).size !== save.prestigeUpgrades.length) return null;
+    }
+
     if (save.version >= 6) {
       if (!Number.isSafeInteger(save.revision) || save.revision < 1 ||
           typeof save.checksum !== 'string' ||
@@ -473,6 +493,9 @@ class GameScene extends Phaser.Scene {
     this.missionPoints = save.version >= 8 ? save.missionPoints : 0;
     this.purchasedMissionBadges = save.version >= 8 ? [...save.purchasedMissionBadges] : [];
     this.activeBoosts = save.version >= 8 ? { ...save.activeBoosts } : {};
+    this.prestigeCount = save.version >= 9 ? save.prestigeCount : 0;
+    this.prestigePoints = save.version >= 9 ? save.prestigePoints : 0;
+    this.prestigeUpgrades = save.version >= 9 ? [...save.prestigeUpgrades] : [];
 
     const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
     const currentProduction = this.getBaseProductionPerSecond();
@@ -525,7 +548,7 @@ class GameScene extends Phaser.Scene {
         : this.getBaseProductionPerSecond();
       const previousRaw = window.localStorage.getItem(this.saveKey);
       const save = {
-        version: 8,
+        version: 9,
         revision: (this.saveRevision || 0) + 1,
         crystals: this.crystals,
         autoMiners: this.autoMiners,
@@ -539,6 +562,9 @@ class GameScene extends Phaser.Scene {
         missionPoints: this.missionPoints,
         purchasedMissionBadges: this.purchasedMissionBadges,
         activeBoosts: this.activeBoosts,
+        prestigeCount: this.prestigeCount,
+        prestigePoints: this.prestigePoints,
+        prestigeUpgrades: this.prestigeUpgrades,
       };
       save.checksum = this.getSaveChecksum(save);
 
@@ -690,8 +716,69 @@ class GameScene extends Phaser.Scene {
     };
   }
 
+  getPrestigeRequirement() {
+    return PRESTIGE_BASE_REQUIREMENT * (this.prestigeCount + 1);
+  }
+
+  getPrestigeMultipliers() {
+    return this.prestigeUpgrades.reduce((total, id) => {
+      const upgrade = PRESTIGE_UPGRADE_DEFINITIONS.find((item) => item.id === id);
+      if (!upgrade) return total;
+      total.click += upgrade.click;
+      total.production += upgrade.production;
+      return total;
+    }, { click: 1, production: 1 });
+  }
+
   getBaseProductionPerSecond() {
-    return this.autoMiners * (1 + this.minerUpgradeLevel);
+    return Math.floor(this.autoMiners * (1 + this.minerUpgradeLevel) * this.getPrestigeMultipliers().production);
+  }
+
+  buyPrestigeUpgrade(upgradeId) {
+    const upgrade = PRESTIGE_UPGRADE_DEFINITIONS.find((item) => item.id === upgradeId);
+    if (!upgrade || this.prestigeUpgrades.includes(upgradeId) ||
+        !upgrade.requires.every((id) => this.prestigeUpgrades.includes(id)) ||
+        this.prestigePoints < upgrade.cost) return false;
+    this.prestigePoints -= upgrade.cost;
+    this.prestigeUpgrades.push(upgradeId);
+    this.playSound('upgrade');
+    this.saveGameState();
+    this.updateShopUI();
+    if (typeof renderPrestigePanel === 'function' && prestigePanel && !prestigePanel.hidden) renderPrestigePanel();
+    return true;
+  }
+
+  performPrestige() {
+    const requirement = this.getPrestigeRequirement();
+    if (this.crystals < requirement || this.prestigeCount >= 1e6) return false;
+
+    // Keep crystals above the current threshold as the post-prestige balance.
+    this.crystals -= requirement;
+    this.prestigeCount += 1;
+    this.prestigePoints = Math.min(1e9, this.prestigePoints + 1);
+
+    this.autoMiners = 0;
+    this.pickaxeLevel = 0;
+    this.minerUpgradeLevel = 0;
+    this.missionPoints = 0;
+    this.activeBoosts = {};
+    this.dailyMissions = createDailyMissionState();
+
+    this.offlineElapsedSeconds = 0;
+    this.offlineReward = 0;
+    this.offlineProductionPerSecond = 0;
+    this.pendingOfflineSavedAt = null;
+    this.isOfflineRewardPending = false;
+
+    this.playSound('reward');
+    this.updateResourceDisplay();
+    this.updateShopUI();
+    this.updateCrystalEvolution();
+    this.saveGameState();
+    if (typeof renderPrestigePanel === 'function') renderPrestigePanel();
+    if (typeof renderDailyMissions === 'function' && dailyMissionsPanel && !dailyMissionsPanel.hidden) renderDailyMissions();
+    if (typeof renderMissionShop === 'function' && missionShopPanel && !missionShopPanel.hidden) renderMissionShop();
+    return true;
   }
 
   getActiveBoostMultiplier(type) {
@@ -700,7 +787,7 @@ class GameScene extends Phaser.Scene {
   }
 
   getProductionPerSecond() {
-    return this.getBaseProductionPerSecond() * this.getActiveBoostMultiplier('production');
+    return Math.floor(this.getBaseProductionPerSecond() * this.getActiveBoostMultiplier('production'));
   }
 
   getBoostRemaining(type) {
@@ -955,7 +1042,7 @@ class GameScene extends Phaser.Scene {
 
   collectCrystal(pointer) {
     if (!this.input.enabled) return;
-    const amount = (1 + this.pickaxeLevel) * this.getActiveBoostMultiplier('click');
+    const amount = Math.floor((1 + this.pickaxeLevel) * this.getPrestigeMultipliers().click * this.getActiveBoostMultiplier('click'));
     this.crystals += amount;
     this.stats.manualMines += 1;
     this.stats.crystalsEarned += amount;
