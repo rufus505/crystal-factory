@@ -56,6 +56,13 @@
               <div><h3 id="settings-sound-label">効果音</h3><p>ゲーム内の効果音を切り替えます。</p></div>
               <button id="sound-toggle" type="button">効果音: ON</button>
             </section>
+            <section class="settings-row" aria-labelledby="settings-bgm-label">
+              <div><h3 id="settings-bgm-label">BGM</h3><p>幻想的なアンビエント音楽を再生します。</p></div>
+              <div class="bgm-controls">
+                <button id="bgm-toggle" type="button">BGM: ON</button>
+                <label class="bgm-volume-control" for="bgm-volume"><span id="bgm-volume-label">音量</span><input id="bgm-volume" type="range" min="0" max="100" step="1" value="35" /><output id="bgm-volume-value" for="bgm-volume">35%</output></label>
+              </div>
+            </section>
           </div>
         </div>
       </section>
