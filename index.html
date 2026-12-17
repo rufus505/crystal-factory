@@ -31,6 +31,40 @@
   </head>
   <body>
     <main id="app">
+      <section id="title-screen" class="title-screen" aria-label="CRYSTAL FACTORY title screen">
+        <div class="title-crystal" aria-hidden="true"></div>
+        <div class="title-screen-content">
+          <p id="title-eyebrow" class="title-eyebrow">A MYSTICAL CRYSTAL IDLE GAME</p>
+          <h2>CRYSTAL FACTORY</h2>
+          <p id="title-tagline" class="title-tagline">結晶の輝きから、あなただけの工場を。</p>
+          <div class="title-menu">
+            <button id="continue-game" class="title-button title-button-primary" type="button" disabled hidden>つづきから</button>
+            <button id="new-game" class="title-button title-button-primary" type="button" disabled>はじめる</button>
+            <button id="title-settings" class="title-button title-button-secondary" type="button">設定</button>
+          </div>
+          <p id="title-status" class="title-status" role="status" aria-live="polite">ゲームを読み込んでいます…</p>
+        </div>
+      </section>
+      <section id="new-game-confirm" class="stats-backdrop new-game-confirm" hidden aria-modal="true" role="alertdialog" aria-labelledby="new-game-confirm-title" aria-describedby="new-game-confirm-description">
+        <div class="stats-card new-game-warning-card">
+          <div class="new-game-warning-icon" aria-hidden="true">!</div>
+          <p id="new-game-warning-label" class="new-game-warning-label">DATA RESET WARNING</p>
+          <h2 id="new-game-confirm-title">新しいゲームを開始しますか？</h2>
+          <p id="new-game-confirm-description" class="new-game-warning-description">現在のゲームデータはすべて削除され、元に戻すことはできません。</p>
+          <ul id="new-game-warning-list" class="new-game-warning-list">
+            <li>所持クリスタル・施設・アップグレード</li>
+            <li>レベル・転生回数・転生強化</li>
+            <li>実績・バッジ・ミッションの進行状況</li>
+            <li>統計・その他すべてのゲーム進行データ</li>
+          </ul>
+          <p id="new-game-settings-note" class="new-game-settings-note">BGM・効果音・言語設定は維持されます。</p>
+          <p id="new-game-error" class="new-game-error" role="alert" hidden>保存データを削除できませんでした。設定を確認して再試行してください。</p>
+          <div class="new-game-warning-actions">
+            <button id="cancel-new-game" class="title-button title-button-secondary" type="button">キャンセル</button>
+            <button id="confirm-new-game" class="title-button title-button-danger" type="button">すべて削除して開始</button>
+          </div>
+        </div>
+      </section>
       <header class="site-header">
         <p class="eyebrow">A PIXEL CLICKER GAME</p>
         <h1>CRYSTAL FACTORY</h1>

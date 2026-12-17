@@ -66,6 +66,8 @@ class GameScene extends Phaser.Scene {
     this.backupSaveKey = `${this.saveKey}-backup`;
     this.saveAvailable = true;
     this.saveRecovered = false;
+    this.hasStoredSave = false;
+    this.hasContinueData = false;
     this.stats = { manualMines: 0, crystalsEarned: 0, facilitiesBought: 0, upgradesBought: 0, playSeconds: 0 };
     this.dailyMissions = null;
     this.missionPoints = 0;
@@ -86,6 +88,37 @@ class GameScene extends Phaser.Scene {
     this.maxConcurrentSounds = 4;
     this.lastMineSoundAt = 0;
     this.mineSoundInterval = 75;
+  }
+
+  init(data = {}) {
+    if (!data.newGame) return;
+
+    // A new game resets every piece of gameplay progress, but keeps user settings.
+    this.crystals = 0;
+    this.autoMiners = 0;
+    this.currentCrystalStage = -1;
+    this.pickaxeLevel = 0;
+    this.minerUpgradeLevel = 0;
+    this.prestigeCount = 0;
+    this.prestigePoints = 0;
+    this.prestigeUpgrades = [];
+    this.lastPlayedAt = null;
+    this.offlineProductionPerSecond = 0;
+    this.offlineElapsedSeconds = 0;
+    this.offlineReward = 0;
+    this.pendingOfflineSavedAt = null;
+    this.isOfflineRewardPending = false;
+    this.saveRevision = 0;
+    this.saveAvailable = true;
+    this.saveRecovered = false;
+    this.hasStoredSave = false;
+    this.hasContinueData = false;
+    this.stats = { manualMines: 0, crystalsEarned: 0, facilitiesBought: 0, upgradesBought: 0, playSeconds: 0 };
+    this.dailyMissions = null;
+    this.missionPoints = 0;
+    this.purchasedMissionBadges = [];
+    this.activeBoosts = {};
+    this.unlockedBadges = new Set();
   }
 
   ensureAudioContext() {
@@ -312,7 +345,6 @@ class GameScene extends Phaser.Scene {
     performance.mark('cf:scene-create-start');
     const { width, height } = this.scale;
     this.loadGameState();
-    this.ensureDailyMissionState();
     this.input.once('pointerdown', () => this.startBgm());
     this.input.keyboard?.once('keydown', () => this.startBgm());
     this.events.once('shutdown', () => this.stopBgm());
@@ -442,6 +474,9 @@ class GameScene extends Phaser.Scene {
     this.createCrystalEffects();
     performance.mark('cf:scene-create-end');
     performance.measure('CF: GameScene.create', 'cf:scene-create-start', 'cf:scene-create-end');
+    // Keep the simulation and autosave timers stopped until the player chooses
+    // Continue or starts a new game from the title screen.
+    this.scene.pause();
     this.game.events.emit('crystal-factory-scene-ready', this);
     if (this.offlineElapsedSeconds > 0) this.showOfflineReward();
   }
@@ -570,6 +605,7 @@ class GameScene extends Phaser.Scene {
     try {
       const primaryRaw = window.localStorage.getItem(this.saveKey);
       const backupRaw = window.localStorage.getItem(this.backupSaveKey);
+      this.hasStoredSave = Boolean(primaryRaw || backupRaw);
       let save = null;
 
       if (primaryRaw) {
@@ -587,6 +623,7 @@ class GameScene extends Phaser.Scene {
       }
 
       this.applySave(save);
+      this.hasContinueData = true;
     } catch (error) {
       this.saveAvailable = false;
     }
@@ -1150,6 +1187,9 @@ performance.mark('cf:phaser-constructor-return');
 performance.measure('CF: Phaser.Game constructor synchronous', 'cf:phaser-constructor-start', 'cf:phaser-constructor-return');
 
 let activeScene = null;
+let sessionStarted = false;
+let pendingAutoStart = false;
+let leaderboardAttachedScene = null;
 
 // Keep the Phaser game input paused while any dedicated panel is open.
 function syncGameplayInputWithPanels() {
@@ -1229,6 +1269,15 @@ const badgesPanel = document.querySelector('#badges-panel');
 const badgesContent = document.querySelector('#badges-content');
 const badgesCount = document.querySelector('#badges-count');
 const closeBadges = document.querySelector('#badges-close');
+const titleScreen = document.querySelector('#title-screen');
+const titleContinueButton = document.querySelector('#continue-game');
+const titleNewGameButton = document.querySelector('#new-game');
+const titleSettingsButton = document.querySelector('#title-settings');
+const titleStatus = document.querySelector('#title-status');
+const titleConfirmPanel = document.querySelector('#new-game-confirm');
+const titleConfirmCancel = document.querySelector('#cancel-new-game');
+const titleConfirmAccept = document.querySelector('#confirm-new-game');
+const titleConfirmError = document.querySelector('#new-game-error');
 
 document.addEventListener('crystal-factory-world-champion-updated', (event) => {
   worldChampionStatus = typeof event.detail?.isWorldChampion === 'boolean'
@@ -1481,6 +1530,92 @@ function getPreferredLanguage() {
   return localStorage.getItem('crystal-factory-language') === 'en' ? 'en' : 'ja';
 }
 
+function updateTitleScreen() {
+  const ja = getPreferredLanguage() === 'ja';
+  const ready = Boolean(activeScene);
+  const canContinue = Boolean(activeScene?.hasContinueData);
+  titleScreen.setAttribute('aria-hidden', 'false');
+  titleContinueButton.hidden = !canContinue;
+  titleContinueButton.disabled = !ready;
+  titleNewGameButton.disabled = !ready;
+  titleSettingsButton.disabled = false;
+  titleStatus.textContent = !ready
+    ? (ja ? 'ゲームを読み込んでいます…' : 'Loading game…')
+    : canContinue
+      ? (ja ? '前回のセーブデータが見つかりました。' : 'A previous save was found.')
+      : (ja ? '新しい工場を建設しよう。' : 'Build a brand-new crystal factory.');
+  document.querySelector('#title-eyebrow').textContent = ja
+    ? '幻想的なクリスタル・ファクトリー'
+    : 'A MYSTICAL CRYSTAL IDLE GAME';
+  document.querySelector('#title-tagline').textContent = ja
+    ? '結晶の輝きから、あなただけの工場を。'
+    : 'Build your own factory from the light of crystals.';
+  titleContinueButton.textContent = ja ? 'つづきから' : 'CONTINUE';
+  titleNewGameButton.textContent = ja ? 'はじめる' : 'NEW GAME';
+  titleSettingsButton.textContent = ja ? '設定' : 'SETTINGS';
+
+  document.querySelector('#new-game-warning-label').textContent = ja ? 'データリセットの警告' : 'DATA RESET WARNING';
+  document.querySelector('#new-game-confirm-title').textContent = ja
+    ? '新しいゲームを開始しますか？'
+    : 'START A NEW GAME?';
+  document.querySelector('#new-game-confirm-description').textContent = ja
+    ? '現在のゲームデータはすべて削除され、元に戻すことはできません。'
+    : 'All current game progress will be permanently deleted and cannot be recovered.';
+  document.querySelector('#new-game-warning-list').innerHTML = ja
+    ? '<li>所持クリスタル・施設・アップグレード</li><li>レベル・転生回数・転生強化</li><li>実績・バッジ・ミッションの進行状況</li><li>統計・その他すべてのゲーム進行データ</li>'
+    : '<li>Crystals, facilities, and upgrades</li><li>Levels, prestige count, and prestige upgrades</li><li>Achievements, badges, and mission progress</li><li>Statistics and all other gameplay progress</li>';
+  document.querySelector('#new-game-settings-note').textContent = ja
+    ? 'BGM・効果音・言語設定は維持されます。'
+    : 'BGM, sound effects, and language settings will be kept.';
+  titleConfirmError.textContent = ja
+    ? '保存データを削除できませんでした。ブラウザーのストレージ設定を確認してください。'
+    : 'Could not remove the saved data. Check your browser storage settings and try again.';
+  titleConfirmCancel.textContent = ja ? 'キャンセル' : 'CANCEL';
+  titleConfirmAccept.textContent = ja ? 'すべて削除して開始' : 'DELETE ALL & START';
+}
+
+function startSession() {
+  if (!activeScene) return;
+  sessionStarted = true;
+  titleConfirmPanel.hidden = true;
+  titleConfirmPanel.setAttribute('aria-hidden', 'true');
+  titleScreen.hidden = true;
+  titleScreen.setAttribute('aria-hidden', 'true');
+  activeScene.ensureDailyMissionState();
+  activeScene.scene.resume();
+  activeScene.startBgm();
+}
+
+function requestNewGame() {
+  if (!activeScene) return;
+  if (activeScene.hasStoredSave) {
+    titleConfirmError.hidden = true;
+    titleConfirmPanel.hidden = false;
+    titleConfirmPanel.setAttribute('aria-hidden', 'false');
+    titleConfirmCancel.focus();
+    return;
+  }
+  startSession();
+}
+
+function confirmNewGame() {
+  if (!activeScene) return;
+  try {
+    localStorage.removeItem(activeScene.saveKey);
+    localStorage.removeItem(activeScene.backupSaveKey);
+  } catch (error) {
+    titleConfirmError.hidden = false;
+    return;
+  }
+
+  pendingAutoStart = true;
+  titleConfirmPanel.hidden = true;
+  titleConfirmPanel.setAttribute('aria-hidden', 'true');
+  titleScreen.hidden = true;
+  titleScreen.setAttribute('aria-hidden', 'true');
+  activeScene.scene.restart({ newGame: true });
+}
+
 function updateToolbarLabels() {
   const ja = getPreferredLanguage() === 'ja';
   const soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
@@ -1524,6 +1659,7 @@ function updateToolbarLabels() {
     : 'Click crystals, collect resources, and expand your factory.';
   document.querySelector('footer').textContent = 'PHASE 12 · DAILY MISSIONS';
   document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
+  updateTitleScreen();
 }
 
 let statisticsUiPromise;
@@ -1538,9 +1674,20 @@ async function activateScene(scene) {
   if (!scene) return;
   activeScene = scene;
   syncGameplayInputWithPanels();
+  if (pendingAutoStart) {
+    pendingAutoStart = false;
+    startSession();
+  } else {
+    updateTitleScreen();
+  }
   const client = await ensureLeaderboardClient();
   if (activeScene !== scene) return;
-  client.attachScene(scene);
+  // Phaser restarts the same scene instance for a new game. Do not re-submit
+  // a reset score to the online leaderboard when that happens.
+  if (leaderboardAttachedScene !== scene) {
+    client.attachScene(scene);
+    leaderboardAttachedScene = scene;
+  }
   activeScene.language = getPreferredLanguage();
   activeScene.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
   activeScene.bgmEnabled = localStorage.getItem('crystal-factory-bgm') !== 'off';
@@ -1564,6 +1711,23 @@ function hideSettings() {
 }
 settingsButton.addEventListener('click', openSettings);
 settingsClose.addEventListener('click', hideSettings);
+titleSettingsButton.addEventListener('click', openSettings);
+titleContinueButton.addEventListener('click', startSession);
+titleNewGameButton.addEventListener('click', requestNewGame);
+titleConfirmCancel.addEventListener('click', () => {
+  titleConfirmPanel.hidden = true;
+  titleConfirmPanel.setAttribute('aria-hidden', 'true');
+  titleConfirmError.hidden = true;
+  titleNewGameButton.focus();
+});
+titleConfirmAccept.addEventListener('click', confirmNewGame);
+titleConfirmPanel.addEventListener('click', (event) => {
+  if (event.target === titleConfirmPanel) {
+    titleConfirmPanel.hidden = true;
+    titleConfirmPanel.setAttribute('aria-hidden', 'true');
+    titleConfirmError.hidden = true;
+  }
+});
 settingsPanel.addEventListener('click', (event) => {
   if (event.target === settingsPanel) hideSettings();
 });
@@ -1634,9 +1798,10 @@ document.addEventListener('keydown', (event) => {
 });
 
 updateToolbarLabels();
+updateTitleScreen();
 
 window.addEventListener('beforeunload', () => {
-  game.scene.getScene('GameScene')?.saveGameState();
+  if (sessionStarted) game.scene.getScene('GameScene')?.saveGameState();
   game.destroy(true);
 });
 
