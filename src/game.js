@@ -212,6 +212,10 @@ class GameScene extends Phaser.Scene {
   }
 
   stopBgm() {
+    if (this.bgmTimer !== null) {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
     if (!this.bgmNodes.length || !this.audioContext || this.audioContext.state === 'closed') return;
     const now = this.audioContext.currentTime;
     const nodes = this.bgmNodes;
