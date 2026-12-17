@@ -9,6 +9,9 @@ let gameModulesPromise = null;
 let initializationScheduled = false;
 let gameInstance = null;
 
+// Diagnostic marks are available in DevTools Performance without logging noise.
+performance.mark('cf:startup-begin');
+
 function showLoadError(error) {
   console.error('Failed to load CRYSTAL FACTORY:', error);
   if (loadingMessage.isConnected) {
@@ -33,6 +36,7 @@ async function loadGameModules() {
     return;
   }
 
+  performance.mark('cf:module-import-start');
   gameModulesPromise = Promise.all([
     import('phaser'),
     import('./game.js'),
@@ -40,6 +44,8 @@ async function loadGameModules() {
 
   try {
     const [{ default: Phaser }, { startGame: initializeGame }] = await gameModulesPromise;
+    performance.mark('cf:module-import-end');
+    performance.measure('CF: module import and evaluation', 'cf:module-import-start', 'cf:module-import-end');
 
     // Let the browser paint the page after module evaluation before creating
     // the Phaser renderer and booting the scene.
@@ -54,8 +60,17 @@ async function loadGameModules() {
       }
 
       try {
+        performance.mark('cf:game-init-start');
         gameInstance = initializeGame(Phaser);
-        const markGameReady = () => loadingMessage.remove();
+        performance.mark('cf:game-init-return');
+        performance.measure('CF: startGame synchronous setup', 'cf:game-init-start', 'cf:game-init-return');
+        const markGameReady = () => {
+          if (performance.getEntriesByName('CF: scene ready').length === 0) {
+            performance.mark('cf:scene-ready');
+            performance.measure('CF: game startup to scene ready', 'cf:startup-begin', 'cf:scene-ready');
+          }
+          loadingMessage.remove();
+        };
 
         if (gameInstance?.events) {
           gameInstance.events.once('crystal-factory-scene-ready', markGameReady);
