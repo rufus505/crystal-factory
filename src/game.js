@@ -364,6 +364,7 @@ class GameScene extends Phaser.Scene {
       loop: true,
       callback: () => {
         if (typeof renderMissionShop === 'function' && missionShopPanel && !missionShopPanel.hidden) renderMissionShop();
+        if (typeof renderPrestigePanel === 'function' && prestigePanel && !prestigePanel.hidden) renderPrestigePanel();
         const production = this.getProductionPerSecond();
         if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
@@ -999,6 +1000,8 @@ class GameScene extends Phaser.Scene {
       this.autoMiners,
       this.pickaxeLevel,
       this.minerUpgradeLevel,
+      this.getPrestigeMultipliers().click,
+      this.getPrestigeMultipliers().production,
       costs.autoMiner,
       costs.pickaxe,
       costs.minerUpgrade,
