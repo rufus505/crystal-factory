@@ -307,3 +307,24 @@ footer span { padding: 0 8px; color: #3b82b8; }
 .bgm-volume-control { display:grid; grid-template-columns:auto minmax(80px,1fr) 42px; align-items:center; gap:9px; color:#9bb8d9; font:10px monospace; }
 .bgm-volume-control input { width:100%; accent-color:#70c8ed; cursor:pointer; }
 .bgm-volume-control output { color:#b8edff; text-align:right; }
+
+
+/* Prestige skill tree */
+.prestige-card { width:min(100%,720px); }
+.prestige-status { padding:14px; border:1px solid #2b405a; border-radius:6px; background:#142237; color:#9bb8d9; font:11px/1.7 monospace; }
+.prestige-status p { margin:4px 0; }
+.prestige-reset { width:100%; margin-top:12px; padding:12px; border:1px solid #8c6c42; border-radius:5px; background:#3b2e20; color:#ffe0a3; font:700 12px monospace; cursor:pointer; }
+.prestige-reset:disabled { opacity:.45; cursor:not-allowed; }
+.prestige-reset:not(:disabled):hover { background:#604629; }
+.prestige-tree-title { margin:22px 0 5px; color:#e8f6ff; font:700 14px monospace; }
+.prestige-tree-description { margin:0 0 12px; color:#8fa9c5; font-size:11px; line-height:1.6; }
+.prestige-tree { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.prestige-node { min-width:0; padding:13px; border:1px solid #2b405a; border-radius:6px; background:#142237; }
+.prestige-node.is-owned { border-color:#4d9cbe; background:linear-gradient(135deg,#183c52,#142237); }
+.prestige-node.is-available { border-color:#8a744a; }
+.prestige-node strong { display:block; color:#e8f6ff; font:700 11px/1.5 monospace; }
+.prestige-node p { min-height:34px; margin:6px 0 10px; color:#9bb8d9; font-size:10px; line-height:1.5; }
+.prestige-node small { display:block; margin-bottom:9px; color:#7fa6c8; font:10px monospace; }
+.prestige-node button { width:100%; padding:8px; border:1px solid #3b82b8; border-radius:4px; background:#152b43; color:#ccecff; font:10px monospace; cursor:pointer; }
+.prestige-node button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:520px) { .prestige-tree { grid-template-columns:1fr; } }
