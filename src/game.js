@@ -77,6 +77,9 @@ class GameScene extends Phaser.Scene {
     this.bgmVolume = Math.min(1, Math.max(0, Number(localStorage.getItem('crystal-factory-bgm-volume') ?? 0.35)));
     this.bgmGain = null;
     this.bgmNodes = [];
+    this.bgmTimer = null;
+    this.bgmStartedAt = 0;
+    this.bgmStep = 0;
     this.audioContext = null;
     this.audioMasterGain = null;
     this.activeSoundVoices = new Set();
@@ -116,23 +119,22 @@ class GameScene extends Phaser.Scene {
       const master = context.createGain();
       const filter = context.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(720, now);
-      filter.Q.setValueAtTime(0.55, now);
+      filter.frequency.setValueAtTime(620, now);
+      filter.Q.setValueAtTime(0.65, now);
       master.gain.setValueAtTime(0.0001, now);
-      master.gain.linearRampToValueAtTime(0.22 * this.bgmVolume, now + 2.8);
+      master.gain.linearRampToValueAtTime(0.18 * this.bgmVolume, now + 3.5);
       filter.connect(master);
       master.connect(context.destination);
 
-      // A soft D-minor add9 pad: slow, glassy tones rather than a loud melody.
-      const notes = [
-        { frequency: 146.83, gain: 0.22, detune: -3 },
-        { frequency: 220.00, gain: 0.15, detune: 2 },
-        { frequency: 261.63, gain: 0.11, detune: -2 },
-        { frequency: 329.63, gain: 0.08, detune: 3 },
-        { frequency: 392.00, gain: 0.045, detune: 0 },
+      // Evolving Crystal: a calm, original ambient bed that gradually gains detail.
+      const padNotes = [
+        { frequency: 146.83, gain: 0.20, detune: -3 },
+        { frequency: 220.00, gain: 0.14, detune: 2 },
+        { frequency: 293.66, gain: 0.10, detune: -2 },
+        { frequency: 349.23, gain: 0.065, detune: 3 },
       ];
       const nodes = [master, filter];
-      for (const note of notes) {
+      for (const note of padNotes) {
         const oscillator = context.createOscillator();
         const voiceGain = context.createGain();
         oscillator.type = 'sine';
@@ -145,12 +147,11 @@ class GameScene extends Phaser.Scene {
         nodes.push(oscillator, voiceGain);
       }
 
-      // Very slow filter movement adds a subtle, breathing shimmer.
       const lfo = context.createOscillator();
       const lfoGain = context.createGain();
       lfo.type = 'sine';
-      lfo.frequency.setValueAtTime(0.035, now);
-      lfoGain.gain.setValueAtTime(180, now);
+      lfo.frequency.setValueAtTime(0.028, now);
+      lfoGain.gain.setValueAtTime(220, now);
       lfo.connect(lfoGain);
       lfoGain.connect(filter.frequency);
       lfo.start(now);
@@ -158,6 +159,53 @@ class GameScene extends Phaser.Scene {
 
       this.bgmGain = master;
       this.bgmNodes = nodes;
+      this.bgmStartedAt = now;
+      this.bgmStep = 0;
+
+      const melody = [293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 349.23];
+      const playEvolvingNote = () => {
+        if (!this.audioContext || this.audioContext.state === 'closed' || !this.bgmNodes.length) return;
+        const elapsed = this.audioContext.currentTime - this.bgmStartedAt;
+        const beatNow = this.audioContext.currentTime;
+        const note = melody[this.bgmStep % melody.length];
+        const layers = elapsed >= 36 ? 3 : elapsed >= 18 ? 2 : 1;
+
+        const addTone = (frequency, volume, duration, detune = 0) => {
+          const oscillator = context.createOscillator();
+          const voiceGain = context.createGain();
+          oscillator.type = 'sine';
+          oscillator.frequency.setValueAtTime(frequency, beatNow);
+          oscillator.detune.setValueAtTime(detune, beatNow);
+          voiceGain.gain.setValueAtTime(0.0001, beatNow);
+          voiceGain.gain.linearRampToValueAtTime(volume, beatNow + 0.12);
+          voiceGain.gain.exponentialRampToValueAtTime(0.0001, beatNow + duration);
+          oscillator.connect(voiceGain);
+          voiceGain.connect(filter);
+          oscillator.onended = () => {
+            try { oscillator.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
+            try { voiceGain.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
+            const oscillatorIndex = this.bgmNodes.indexOf(oscillator);
+            if (oscillatorIndex >= 0) this.bgmNodes.splice(oscillatorIndex, 1);
+            const gainIndex = this.bgmNodes.indexOf(voiceGain);
+            if (gainIndex >= 0) this.bgmNodes.splice(gainIndex, 1);
+          };
+          oscillator.start(beatNow);
+          oscillator.stop(beatNow + duration + 0.05);
+          this.bgmNodes.push(oscillator, voiceGain);
+        };
+
+        addTone(note, 0.045 * this.bgmVolume, 2.1);
+        if (layers >= 2 && this.bgmStep % 2 === 0) {
+          addTone(note * 2, 0.022 * this.bgmVolume, 1.6, 2);
+        }
+        if (layers >= 3 && this.bgmStep % 4 === 2) {
+          addTone(melody[(this.bgmStep + 3) % melody.length] * 1.5, 0.014 * this.bgmVolume, 2.8, -3);
+        }
+        this.bgmStep += 1;
+      };
+
+      playEvolvingNote();
+      this.bgmTimer = window.setInterval(playEvolvingNote, 2600);
     } catch (error) {
       // Background music is optional and must never interrupt gameplay.
     }
