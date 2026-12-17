@@ -5,32 +5,72 @@ loadingMessage.setAttribute('role', 'status');
 loadingMessage.textContent = 'ゲームを読み込んでいます…';
 gameRoot?.append(loadingMessage);
 
-let gameStarted = false;
+let gameModulesPromise = null;
+let initializationScheduled = false;
+let gameInstance = null;
 
-async function startGame() {
-  if (gameStarted) return;
+function showLoadError(error) {
+  console.error('Failed to load CRYSTAL FACTORY:', error);
+  if (loadingMessage.isConnected) {
+    loadingMessage.textContent = 'ゲームを読み込めませんでした。ページを再読み込みしてください。';
+  }
+  gameModulesPromise = null;
+  initializationScheduled = false;
+}
+
+function scheduleIdleTask(callback, timeout = 2000) {
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(callback, { timeout });
+  } else {
+    window.setTimeout(callback, 0);
+  }
+}
+
+async function loadGameModules() {
+  if (gameModulesPromise || gameInstance || initializationScheduled) return;
   if (document.visibilityState === 'hidden') {
     document.addEventListener('visibilitychange', scheduleGameStart, { once: true });
     return;
   }
-  gameStarted = true;
+
+  gameModulesPromise = Promise.all([
+    import('phaser'),
+    import('./game.js'),
+  ]);
 
   try {
-    const [{ default: Phaser }, { startGame: initializeGame }] = await Promise.all([
-      import('phaser'),
-      import('./game.js'),
-    ]);
-    initializeGame(Phaser);
-  } catch (error) {
-    console.error('Failed to load CRYSTAL FACTORY:', error);
-    if (loadingMessage.isConnected) {
-      loadingMessage.textContent = 'ゲームを読み込めませんでした。ページを再読み込みしてください。';
-    }
-    gameStarted = false;
-    return;
-  }
+    const [{ default: Phaser }, { startGame: initializeGame }] = await gameModulesPromise;
 
-  loadingMessage.remove();
+    // Let the browser paint the page after module evaluation before creating
+    // the Phaser renderer and booting the scene.
+    initializationScheduled = true;
+    scheduleIdleTask(() => {
+      initializationScheduled = false;
+
+      if (document.visibilityState === 'hidden') {
+        gameModulesPromise = null;
+        document.addEventListener('visibilitychange', scheduleGameStart, { once: true });
+        return;
+      }
+
+      try {
+        gameInstance = initializeGame(Phaser);
+        const markGameReady = () => loadingMessage.remove();
+
+        if (gameInstance?.events) {
+          gameInstance.events.once('crystal-factory-scene-ready', markGameReady);
+          const scene = gameInstance.scene?.getScene?.('GameScene');
+          if (scene?.sys?.isActive()) markGameReady();
+        } else {
+          markGameReady();
+        }
+      } catch (error) {
+        showLoadError(error);
+      }
+    }, 2500);
+  } catch (error) {
+    showLoadError(error);
+  }
 }
 
 function scheduleGameStart() {
@@ -39,11 +79,8 @@ function scheduleGameStart() {
     return;
   }
 
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(startGame, { timeout: 1500 });
-  } else {
-    window.setTimeout(startGame, 0);
-  }
+  if (gameModulesPromise || gameInstance || initializationScheduled) return;
+  scheduleIdleTask(loadGameModules, 1500);
 }
 
 scheduleGameStart();
