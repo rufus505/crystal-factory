@@ -1534,6 +1534,7 @@ function updateTitleScreen() {
   const ja = getPreferredLanguage() === 'ja';
   const ready = Boolean(activeScene);
   const canContinue = Boolean(activeScene?.hasContinueData);
+  titleScreen.setAttribute('aria-hidden', 'false');
   titleContinueButton.hidden = !canContinue;
   titleContinueButton.disabled = !ready;
   titleNewGameButton.disabled = !ready;
@@ -1566,6 +1567,9 @@ function updateTitleScreen() {
   document.querySelector('#new-game-settings-note').textContent = ja
     ? 'BGM・効果音・言語設定は維持されます。'
     : 'BGM, sound effects, and language settings will be kept.';
+  titleConfirmError.textContent = ja
+    ? '保存データを削除できませんでした。ブラウザーのストレージ設定を確認してください。'
+    : 'Could not remove the saved data. Check your browser storage settings and try again.';
   titleConfirmCancel.textContent = ja ? 'キャンセル' : 'CANCEL';
   titleConfirmAccept.textContent = ja ? 'すべて削除して開始' : 'DELETE ALL & START';
 }
@@ -1574,7 +1578,9 @@ function startSession() {
   if (!activeScene) return;
   sessionStarted = true;
   titleConfirmPanel.hidden = true;
+  titleConfirmPanel.setAttribute('aria-hidden', 'true');
   titleScreen.hidden = true;
+  titleScreen.setAttribute('aria-hidden', 'true');
   activeScene.ensureDailyMissionState();
   activeScene.scene.resume();
   activeScene.startBgm();
@@ -1604,7 +1610,9 @@ function confirmNewGame() {
 
   pendingAutoStart = true;
   titleConfirmPanel.hidden = true;
+  titleConfirmPanel.setAttribute('aria-hidden', 'true');
   titleScreen.hidden = true;
+  titleScreen.setAttribute('aria-hidden', 'true');
   activeScene.scene.restart({ newGame: true });
 }
 
