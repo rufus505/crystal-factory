@@ -1,3 +1,5 @@
+import { createCrystalTexture } from './game/systems/crystal-textures.js';
+import { createGameConfig } from './game/config/game-config.js';
 import {
   DAILY_MISSION_DEFINITIONS,
   DAILY_ALL_CLEAR_REWARD,
@@ -12,28 +14,8 @@ import {
 export function startGame(Phaser) {
 let leaderboardClient = null;
 let worldChampionStatus = null;
-const MISSION_SHOP_ITEMS = [
-  { id: 'badge-aurora', type: 'badge', cost: 80, icon: '🌌', nameJa: 'オーロラバッジ', nameEn: 'AURORA BADGE', descJa: 'ミッションショップ限定の記念バッジ。', descEn: 'A commemorative badge exclusive to the mission shop.' },
-  { id: 'badge-starlight', type: 'badge', cost: 160, icon: '🌟', nameJa: '星明かりバッジ', nameEn: 'STARLIGHT BADGE', descJa: 'ミッションショップ限定の特別バッジ。', descEn: 'A special badge exclusive to the mission shop.' },
-  { id: 'badge-galaxy', type: 'badge', cost: 300, icon: '🪐', nameJa: '銀河バッジ', nameEn: 'GALAXY BADGE', descJa: 'ミッションショップの最高ランクバッジ。', descEn: 'The highest-tier mission shop badge.' },
-  { id: 'boost-click', type: 'boost', boost: 'click', duration: 300000, cost: 45, icon: '⚒️', nameJa: '採掘ブースト', nameEn: 'MINING BOOST', descJa: '5分間、手動採掘の獲得量が2倍。', descEn: 'Double manual mining gains for 5 minutes.' },
-  { id: 'boost-production', type: 'boost', boost: 'production', duration: 300000, cost: 65, icon: '⚙️', nameJa: '生産ブースト', nameEn: 'PRODUCTION BOOST', descJa: '5分間、自動生産量が2倍。', descEn: 'Double automatic production for 5 minutes.' },
-];
-const MISSION_SHOP_BADGES = MISSION_SHOP_ITEMS.filter((item) => item.type === 'badge');
-const CRYSTAL_STAGES = [
-  { key: 'blue', threshold: 0, nameJa: 'ブルー', nameEn: 'BLUE' },
-  { key: 'cyan', threshold: 100, nameJa: 'シアン', nameEn: 'CYAN' },
-  { key: 'purple', threshold: 500, nameJa: 'パープル', nameEn: 'PURPLE' },
-  { key: 'gold', threshold: 2000, nameJa: 'ゴールド', nameEn: 'GOLD' },
-  { key: 'crimson', threshold: 10000, nameJa: 'クリムゾン', nameEn: 'CRIMSON' },
-];
-const BADGE_DEFINITIONS = [
-  { id: 'first-harvest', threshold: 100, icon: '💠', nameJa: '初めての結晶', nameEn: 'FIRST HARVEST', descJa: '累計100個のクリスタルを集める', descEn: 'Collect 100 crystals in total' },
-  { id: 'skilled-miner', threshold: 500, icon: '⛏️', nameJa: '熟練採掘者', nameEn: 'SKILLED MINER', descJa: '累計500個のクリスタルを集める', descEn: 'Collect 500 crystals in total' },
-  { id: 'factory-owner', threshold: 2000, icon: '🏭', nameJa: '工場のオーナー', nameEn: 'FACTORY OWNER', descJa: '累計2,000個のクリスタルを集める', descEn: 'Collect 2,000 crystals in total' },
-  { id: 'crystal-master', threshold: 10000, icon: '💎', nameJa: 'クリスタルマスター', nameEn: 'CRYSTAL MASTER', descJa: '累計10,000個のクリスタルを集める', descEn: 'Collect 10,000 crystals in total' },
-  { id: 'legendary-miner', threshold: 50000, icon: '👑', nameJa: '伝説の採掘者', nameEn: 'LEGENDARY MINER', descJa: '累計50,000個のクリスタルを集める', descEn: 'Collect 50,000 crystals in total' },
-];
+import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS } from './game/config/game-data.js';
+
 let announcementsClient = null;
 let leaderboardClientPromise = null;
 
@@ -855,48 +837,7 @@ class GameScene extends Phaser.Scene {
   }
 
   createCrystalTexture(stageKey = this.getCrystalStageInfo().key) {
-    const textureKey = `crystal-${stageKey}`;
-    if (this.textures.exists(textureKey)) return;
-
-    const palettes = {
-      blue:    { shadow: 0x183d62, main: 0x42b9df, light: 0x9beaff, facet1: 0x2d83bd, facet2: 0x236ba5, facet3: 0x15517f, facet4: 0x56c8e8, sparkle: 0xc4f5ff },
-      cyan:    { shadow: 0x07545d, main: 0x20d6cf, light: 0xb5fff8, facet1: 0x12aeb5, facet2: 0x087f91, facet3: 0x07586d, facet4: 0x55f0df, sparkle: 0xe0fffb },
-      purple:  { shadow: 0x39215f, main: 0x9866e8, light: 0xe0c5ff, facet1: 0x7543c4, facet2: 0x57319b, facet3: 0x39206e, facet4: 0xb58aff, sparkle: 0xf0e2ff },
-      gold:    { shadow: 0x684014, main: 0xf0b936, light: 0xffedaa, facet1: 0xd99520, facet2: 0xb66b16, facet3: 0x78420f, facet4: 0xffd45c, sparkle: 0xfff6d2 },
-      crimson: { shadow: 0x641f39, main: 0xe64d76, light: 0xffc0d0, facet1: 0xc52e5c, facet2: 0x9b214b, facet3: 0x64152f, facet4: 0xff7898, sparkle: 0xffe2ea },
-    };
-
-    const colors = palettes[stageKey];
-    if (!colors) return;
-
-    const graphics = this.make.graphics({ x: 0, y: 0, add: false });
-    graphics.fillStyle(colors.shadow);
-    graphics.fillPoints([
-      { x: 64, y: 4 }, { x: 104, y: 35 }, { x: 119, y: 91 },
-      { x: 82, y: 151 }, { x: 42, y: 151 }, { x: 9, y: 91 },
-      { x: 24, y: 35 },
-    ], true);
-    graphics.fillStyle(colors.main);
-    graphics.fillPoints([
-      { x: 64, y: 12 }, { x: 96, y: 39 }, { x: 108, y: 87 },
-      { x: 78, y: 140 }, { x: 48, y: 140 }, { x: 20, y: 87 },
-      { x: 32, y: 39 },
-    ], true);
-    graphics.fillStyle(colors.light);
-    graphics.fillPoints([{ x: 64, y: 12 }, { x: 64, y: 82 }, { x: 32, y: 39 }], true);
-    graphics.fillStyle(colors.facet1);
-    graphics.fillPoints([{ x: 64, y: 12 }, { x: 96, y: 39 }, { x: 64, y: 82 }], true);
-    graphics.fillStyle(colors.facet2);
-    graphics.fillPoints([{ x: 32, y: 39 }, { x: 64, y: 82 }, { x: 20, y: 87 }], true);
-    graphics.fillStyle(colors.facet3);
-    graphics.fillPoints([{ x: 64, y: 82 }, { x: 108, y: 87 }, { x: 78, y: 140 }], true);
-    graphics.fillStyle(colors.facet4);
-    graphics.fillPoints([{ x: 64, y: 82 }, { x: 78, y: 140 }, { x: 48, y: 140 }], true);
-    graphics.fillStyle(colors.sparkle);
-    graphics.fillRect(42, 43, 7, 7);
-    graphics.fillRect(35, 57, 5, 5);
-    graphics.generateTexture(textureKey, 128, 160);
-    graphics.destroy();
+    createCrystalTexture(this, stageKey);
   }
 
   collectCrystal(pointer) {
@@ -942,22 +883,7 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game-root',
-  width: 800,
-  height: 520,
-  backgroundColor: '#101827',
-  pixelArt: true,
-  antialias: false,
-  scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: 800,
-    height: 520,
-  },
-  scene: [GameScene],
-});
+const game = new Phaser.Game(createGameConfig(Phaser, GameScene));
 
 let activeScene = null;
 
