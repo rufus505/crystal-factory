@@ -21,7 +21,7 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Facilities and upgrades** — Expand production and improve the amount gained from each click.
 - **Save system** — Automatically save and restore progress using browser local storage, with structural validation, a lightweight corruption checksum, and a previous-save backup.
 - **Offline rewards** — Receive production accumulated while away, based on the saved production rate. Offline rewards are capped at 24 hours and must be collected.
-- **Sound and visual effects** — Optional synthesized sound effects, crystal animation, and mining particles.
+- **Sound and visual effects** — Optional synthesized sound effects, an original crystal-like ambient BGM, crystal animation, and mining particles.
 - **Statistics** — Review mining, production, purchase, upgrade, and play-time statistics.
 - **Japanese / English** — Switch languages; the selected language is remembered.
 - **Crystal evolution** — The crystal changes appearance as lifetime crystals earned reach new milestones.
@@ -62,6 +62,7 @@ Each Auto Miner produces 1 crystal per second. Each Auto Miner Upgrade adds 1 cr
 | Click a shop item | Purchase a facility or upgrade |
 | Language button | Switch between Japanese and English |
 | Sound button | Toggle sound effects |
+| Settings → BGM | Toggle ambient music and adjust its volume |
 | Statistics button | Open the statistics panel |
 | `Esc` | Close the statistics panel |
 
@@ -71,7 +72,7 @@ Each Auto Miner produces 1 crystal per second. Each Auto Miner Upgrade adds 1 cr
 - **JavaScript (ES modules)** — Game logic
 - **Vite** — Development server and production build
 - **HTML / CSS** — Page structure and interface
-- **Web Audio API** — Synthesized sound effects
+- **Web Audio API** — Synthesized sound effects and procedural ambient BGM
 - **localStorage** — Local save data, preferences, and guest profile
 - **Supabase** — Online leaderboard data and server-side score updates
 
@@ -163,7 +164,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **施設・アップグレード** — 生産施設の購入や採掘能力の強化
 - **自動セーブ** — ブラウザのLocal Storageに進行状況を保存。データ検証・破損検知用チェックサム・直前のバックアップを備え、破損時はバックアップからの復元を試みます。
 - **オフライン報酬** — 最後に保存された生産量をもとに、最大24時間分の報酬を計算
-- **サウンド・アニメーション** — 効果音の切り替え、結晶のアニメーション、採掘エフェクト
+- **サウンド・アニメーション** — 幻想的なアンビエントBGM、効果音の切り替え、結晶のアニメーション、採掘エフェクト
 - **統計画面** — 採掘回数、獲得数、購入数、プレイ時間などを確認
 - **日本語・英語対応** — 表示言語を切り替え、設定を保存
 - **クリスタル進化** — 累計獲得数に応じてクリスタルの色と外観が変化
@@ -204,6 +205,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 | ショップ項目をクリック | 施設・アップグレードを購入 |
 | Languageボタン | 日本語・英語を切り替え |
 | Soundボタン | 効果音のON/OFF |
+| 設定 → BGM | BGMのON/OFF・音量調整 |
 | Statisticsボタン | 統計画面を開く |
 | `Esc` キー | 統計画面を閉じる |
 
@@ -213,7 +215,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **JavaScript（ES Modules）** — ゲームロジック
 - **Vite** — 開発サーバー・ビルド
 - **HTML / CSS** — ページ構造・UI
-- **Web Audio API** — 効果音の生成
+- **Web Audio API** — 効果音・アンビエントBGMの生成
 - **localStorage** — セーブデータ・設定・ゲストプロフィールの保存
 - **Supabase** — オンラインランキング・サーバー側のスコア更新
 
