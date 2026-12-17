@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="CRYSTAL FACTORYのオリジナルBGMアレンジ4種類を試聴できます。">
+<title>BGM Preview | CRYSTAL FACTORY</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f32;--line:#293952;--text:#e8f1ff;--muted:#9aacc5;--blue:#76c8ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1d3450 0,#0b1220 58%);color:var(--text);font:16px/1.6 system-ui,-apple-system,sans-serif;padding:32px 18px}
+main{width:min(820px,100%);margin:auto}.eyebrow{letter-spacing:.18em;color:var(--blue);font-size:.75rem;font-weight:700}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.1;margin:.3em 0}.lead{color:var(--muted);max-width:650px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:28px 0}
+.track{background:linear-gradient(145deg,#18283d,#111b2c);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:left;color:inherit;cursor:pointer;min-height:142px;transition:.18s}
+.track:hover,.track:focus-visible{border-color:var(--blue);transform:translateY(-2px);outline:none}.track[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px #76c8ff55,inset 0 0 30px #76c8ff0d}
+.track strong{display:block;font-size:1.08rem}.track small{display:block;color:var(--blue);margin:3px 0 8px}.track span{color:var(--muted);font-size:.9rem}
+.panel{background:#111c2d;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.action{border:1px solid #42617e;background:#1b3852;color:var(--text);border-radius:10px;padding:11px 17px;font:inherit;cursor:pointer}.action.primary{background:#23618a;border-color:#4c9bd0}.action:disabled{opacity:.45;cursor:not-allowed}
+label{display:flex;align-items:center;gap:10px;color:var(--muted);flex:1;min-width:210px}input{width:100%;accent-color:var(--blue)}output{min-width:42px;text-align:right;color:var(--text)}
+#status{color:var(--blue);min-height:1.6em;margin:12px 0 0}.note{font-size:.85rem;color:var(--muted);margin-top:20px}.back{display:inline-block;margin-top:20px;color:var(--blue);text-decoration:none}.back:hover{text-decoration:underline}
+.visual{height:72px;display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 12px}.visual i{display:block;width:5px;height:18px;border-radius:8px;background:linear-gradient(#a9e6ff,#528dca);opacity:.75;animation:pulse 1.6s ease-in-out infinite alternate}.visual i:nth-child(2n){animation-delay:-.7s}.visual i:nth-child(3n){animation-delay:-1.1s}
+@keyframes pulse{to{height:54px;opacity:1}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">CRYSTAL FACTORY / SOUND LAB</p>
+<h1>BGM Arrangement Preview</h1>
+<p class="lead">4つのオリジナルBGM案を聴き比べられる試聴ページです。カードを選んで再生してみてね。音はWeb Audio APIでリアルタイム合成しています。</p>
+<div class="visual" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="grid" aria-label="BGMアレンジ">
+<button class="track" data-track="bells" aria-pressed="false"><strong>01 · Fantasy Bell</strong><small>透明感・幻想的</small><span>澄んだベルの旋律が、クリスタルの輝きを表現。</span></button>
+<button class="track" data-track="arp" aria-pressed="false"><strong>02 · Crystal Arpeggio</strong><small>きらめき・躍動感</small><span>細かなアルペジオが流れ続ける、少し軽快なサウンド。</span></button>
+<button class="track" data-track="ambient" aria-pressed="false"><strong>03 · Ethereal Ambient</strong><small>深み・壮大</small><span>厚みのあるシンセパッドと広がる和音で包み込む。</span></button>
+<button class="track" data-track="evolving" aria-pressed="false"><strong>04 · Evolving Crystal</strong><small>成長・変化</small><span>時間とともに音が重なり、工場が育つように変化。</span></button>
+</div>
+<section class="panel">
+<div class="controls">
+<button id="play" class="action primary">▶ 再生</button>
+<button id="stop" class="action" disabled>■ 停止</button>
+<label for="volume">音量 <input id="volume" type="range" min="0" max="100" value="45"><output id="vol">45%</output></label>
+</div>
+<p id="status" role="status" aria-live="polite">試聴したいアレンジを選んで「再生」を押してください。</p>
+</section>
+<p class="note">※このページの音源は既存曲・音声素材を使用せず、プログラムで生成しています。最初の再生操作で音声が有効になります。ゲーム本体・セーブデータ・設定には一切変更を加えません。</p>
+<a class="back" href="./">← CRYSTAL FACTORYへ戻る</a>
+</main>
+<script>
+const presets={
+ bells:{bpm:76,wave:"sine",notes:[587.33,698.46,880,1046.5,880,698.46,783.99,1046.5],chord:[146.83,220,293.66]},
+ arp:{bpm:112,wave:"triangle",notes:[293.66,349.23,440,523.25,587.33,523.25,440,349.23,261.63,329.63,392,493.88],chord:[130.81,196,261.63]},
+ ambient:{bpm:48,wave:"sine",notes:[220,261.63,329.63,392,329.63,261.63],chord:[110,164.81,220,261.63]},
+ evolving:{bpm:84,wave:"sine",notes:[293.66,349.23,440,523.25,587.33,698.46,587.33,523.25],chord:[146.83,220,293.66]}
+};
+let ctx=null,master=null,selected="bells",timer=null,step=0,startedAt=0,active=[];
+const $=s=>document.querySelector(s);
+function audio(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=Number($("#volume").value)/100*.22;master.connect(ctx.destination)}if(ctx.state==="suspended")ctx.resume();return ctx}
+function tone(freq,when,duration,wave,volume,detune=0){const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();osc.type=wave;osc.frequency.setValueAtTime(freq,when);osc.detune.value=detune;filter.type="lowpass";filter.frequency.setValueAtTime(wave==="sine"?1800:2600,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.04);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(when);osc.stop(when+duration+.03);active.push(osc)}
+function tick(){const p=presets[selected],now=ctx.currentTime,beat=60/p.bpm;const n=p.notes[step%p.notes.length];let extra=selected==="bells"?.18:selected==="arp"?.11:selected==="ambient"?.045:.12;tone(n,now,.85,p.wave,extra);
+if(step%4===0){const chord=p.chord;chord.forEach((f,i)=>tone(f,now,beat*3.8,"sine",selected==="ambient"?.07:.035,i%2?2:-2))}
+if(selected==="evolving"&&Math.floor((Date.now()-startedAt)/10000)%2===1&&step%2===0)tone(n*2,now,.55,"sine",.045);
+if(selected==="bells"&&step%4===2)tone(n*1.5,now,1.2,"sine",.035);
+step++}
+function stop(){if(timer)clearInterval(timer);timer=null;if(ctx&&master){master.gain.setTargetAtTime(.0001,ctx.currentTime,.06);setTimeout(()=>{if(timer===null&&master)master.gain.setTargetAtTime(Number($("#volume").value)/100*.22,ctx.currentTime,.08)},250)}active=[];$("#play").disabled=false;$("#stop").disabled=true;$("#status").textContent="停止しました。別のアレンジも試してみてね。"}
+function play(){audio();if(timer)stop();master.gain.setTargetAtTime(Number($("#volume").value)/100*.22,ctx.currentTime,.08);step=0;startedAt=Date.now();tick();timer=setInterval(tick,60000/presets[selected].bpm);$("#play").disabled=true;$("#stop").disabled=false;$("#status").textContent="再生中： "+({bells:"Fantasy Bell",arp:"Crystal Arpeggio",ambient:"Ethereal Ambient",evolving:"Evolving Crystal"}[selected])}
+document.querySelectorAll(".track").forEach(btn=>btn.addEventListener("click",()=>{selected=btn.dataset.track;document.querySelectorAll(".track").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));if(timer){stop();play()}else $("#status").textContent=btn.querySelector("strong").textContent+" を選択中。"}));
+$("#play").addEventListener("click",play);$("#stop").addEventListener("click",stop);
+$("#volume").addEventListener("input",e=>{$("#vol").textContent=e.target.value+"%";if(master)master.gain.setTargetAtTime(Number(e.target.value)/100*.22,ctx.currentTime,.04)});
+window.addEventListener("pagehide",()=>{if(timer)clearInterval(timer);if(ctx)ctx.close()});
+</script>
+</body>
+</html>
