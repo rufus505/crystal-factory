@@ -41,6 +41,7 @@
         <button id="badges-toggle" type="button">バッジ</button>
         <button id="daily-missions-toggle" type="button">ミッション</button>
         <button id="mission-shop-toggle" type="button">ミッションショップ</button>
+        <button id="prestige-toggle" type="button">転生</button>
         <button id="announcements-toggle" class="announcement-toggle" type="button" aria-label="公式通知"><span id="announcements-label">公式通知</span><span id="announcements-unread" class="announcement-unread" hidden>0</span></button>
         <button id="leaderboard-toggle" type="button">ランキング</button>
       </nav>
@@ -113,6 +114,21 @@
           <p id="mission-shop-active-boosts" class="mission-shop-active-boosts"></p>
           <div id="mission-shop-content" class="mission-shop-content"></div>
           <p id="mission-shop-note" class="daily-missions-note">ミッションポイントで限定バッジや一時ブーストを交換できます。</p>
+        </div>
+      </section>
+      <section id="prestige-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="prestige-title">
+        <div class="stats-card prestige-card">
+          <div class="stats-heading"><div><h2 id="prestige-title">転生システム</h2><p id="prestige-summary" class="daily-missions-count"></p></div><button id="prestige-close" type="button" aria-label="閉じる">×</button></div>
+          <div class="prestige-status">
+            <p id="prestige-balance"></p><p id="prestige-requirement"></p>
+            <div class="daily-mission-track"><div id="prestige-progress" class="daily-mission-fill"></div></div>
+            <p id="prestige-next"></p>
+          </div>
+          <button id="prestige-reset" class="prestige-reset" type="button" disabled>転生する</button>
+          <h3 id="prestige-tree-title" class="prestige-tree-title">永続強化スキルツリー</h3>
+          <p id="prestige-tree-description" class="prestige-tree-description"></p>
+          <div id="prestige-tree" class="prestige-tree"></div>
+          <p id="prestige-note" class="daily-missions-note"></p>
         </div>
       </section>
       <section id="daily-missions-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="daily-missions-title">
