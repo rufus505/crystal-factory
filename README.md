@@ -28,6 +28,8 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Achievement badges** — Unlock five collectible badges by reaching lifetime crystal milestones; locked badges appear as dark silhouettes.
 - **World Champion badge** — A live, exclusive badge for the current global #1 player. It is removed automatically when another player takes first place.
 - **Online leaderboard** — Join with a guest profile, submit lifetime crystals earned, and compare your position with other players.
+- **Prestige system** — Reset selected factory progress in exchange for permanent progression, while carrying over remaining crystals.
+- **Permanent skill tree** — Spend prestige points on lasting bonuses to manual mining and automated production.
 
 ## Crystal Evolution
 
@@ -52,6 +54,20 @@ The economy is tuned to keep the first upgrades within reach while making later 
 | Auto Miner Upgrade | 40 | ×1.65 per level |
 
 Each Auto Miner produces 1 crystal per second. Each Auto Miner Upgrade adds 1 crystal per second to every owned miner, while each Pickaxe Upgrade adds 1 crystal per manual click. Shop cards preview the next upgrade effect, and displayed costs are capped safely at the maximum supported integer.
+
+## Prestige and Permanent Skills
+
+Prestige becomes available after reaching the required crystal balance. Each prestige resets selected factory upgrades and facilities, grants one prestige point, and preserves permanent prestige upgrades, lifetime statistics, badges, and any crystals remaining after the requirement is deducted. The remaining crystal balance carries over instead of being cleared.
+
+| Prestige | Required crystals |
+| ---: | ---: |
+| 1st | 50,000,000 |
+| 2nd | 100,000,000 |
+| 3rd | 250,000,000 |
+| 4th | 300,000,000 |
+| 5th onward | Increase by 50,000,000 each time (350,000,000; 400,000,000; 450,000,000; …) |
+
+Prestige points unlock permanent bonuses in the skill tree: Resonance improves both click and automated production, Precision further improves click production, Automation further improves miner production, and Singularity boosts both again. Prerequisites and point costs are shown in the in-game skill tree.
 
 ## Controls
 
@@ -171,6 +187,8 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **バッジコレクション** — 累計獲得数に応じて5種類のバッジを獲得。未獲得バッジは黒いシルエットで表示。
 - **世界王者バッジ** — 世界ランキング1位のプレイヤーだけに付与され、順位が変わると自動的に解除。
 - **オンラインランキング** — ゲストプロフィールで参加し、累計獲得クリスタル数と自分の順位を確認。
+- **転生システム** — 一部の工場進行をリセットして永続的な成長要素を獲得。必要数を差し引いた残りのクリスタルは引き継ぎます。
+- **永続強化スキルツリー** — 転生ポイントを使い、手動採掘や自動生産を恒久的に強化。
 
 ## クリスタルの進化
 
@@ -195,6 +213,20 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 | 採掘機強化 | 40 | レベルごとに ×1.65 |
 
 自動採掘機1台は毎秒1個を生産します。採掘機強化は全自動採掘機の生産量を1台あたり毎秒1個増加させ、ツルハシ強化は手動採掘の獲得量を1クリックあたり1個増加させます。ショップには次の強化後の効果を表示し、価格が安全に扱える整数の上限を超えないようにしています。
+
+## 転生と永続強化
+
+必要なクリスタル数に到達すると転生できます。転生すると施設や一部の強化はリセットされますが、転生ポイントを1ポイント獲得し、永続強化・累計統計・バッジなどは保持されます。必要数を差し引いた余りのクリスタルも次の周回へ引き継がれます。
+
+| 転生回数 | 必要クリスタル数 |
+| ---: | ---: |
+| 1回目 | 5,000万個 |
+| 2回目 | 1億個 |
+| 3回目 | 2億5,000万個 |
+| 4回目 | 3億個 |
+| 5回目以降 | 前回から5,000万個ずつ増加（3億5,000万個、4億個、4億5,000万個……） |
+
+転生ポイントはスキルツリーで使用します。「共鳴」はクリック・自動生産の両方、「精密採掘」はクリック、「自動化」は自動生産、「特異点」は両方をさらに強化します。各スキルには取得条件と必要ポイントがあります。
 
 ## 操作方法
 
