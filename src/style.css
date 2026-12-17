@@ -98,7 +98,7 @@ footer span { padding: 0 8px; color: #3b82b8; }
 }
 .game-toolbar button:hover { background:#204d70; transform:translateY(-1px); }
 .stats-backdrop {
-  position:fixed; inset:0; z-index:20; display:grid; place-items:center;
+  position:fixed; inset:0; z-index:60; display:grid; place-items:center;
   padding:20px; background:rgba(3,8,16,.82); backdrop-filter:blur(5px);
 }
 .stats-backdrop[hidden] { display:none; }
