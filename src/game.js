@@ -61,6 +61,10 @@ class GameScene extends Phaser.Scene {
     this.activeBoosts = {};
     this.language = localStorage.getItem('crystal-factory-language') || 'ja';
     this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
+    this.bgmEnabled = localStorage.getItem('crystal-factory-bgm') !== 'off';
+    this.bgmVolume = Math.min(1, Math.max(0, Number(localStorage.getItem('crystal-factory-bgm-volume') ?? 0.35)));
+    this.bgmGain = null;
+    this.bgmNodes = [];
     this.audioContext = null;
     this.audioMasterGain = null;
     this.activeSoundVoices = new Set();
@@ -69,22 +73,125 @@ class GameScene extends Phaser.Scene {
     this.mineSoundInterval = 75;
   }
 
+  ensureAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+
+    this.audioContext ??= new AudioContextClass();
+    if (this.audioContext.state === 'closed') return null;
+
+    if (!this.audioMasterGain) {
+      this.audioMasterGain = this.audioContext.createGain();
+      this.audioMasterGain.gain.value = 0.8;
+      this.audioMasterGain.connect(this.audioContext.destination);
+    }
+
+    if (this.audioContext.state === 'suspended') {
+      this.audioContext.resume().catch(() => {
+        // Audio is optional; a resume failure must never interrupt gameplay.
+      });
+    }
+    return this.audioContext;
+  }
+
+  startBgm() {
+    if (!this.bgmEnabled || this.bgmNodes.length) return;
+    try {
+      const context = this.ensureAudioContext();
+      if (!context) return;
+
+      const now = context.currentTime;
+      const master = context.createGain();
+      const filter = context.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(720, now);
+      filter.Q.setValueAtTime(0.55, now);
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.22 * this.bgmVolume, now + 2.8);
+      filter.connect(master);
+      master.connect(context.destination);
+
+      // A soft D-minor add9 pad: slow, glassy tones rather than a loud melody.
+      const notes = [
+        { frequency: 146.83, gain: 0.22, detune: -3 },
+        { frequency: 220.00, gain: 0.15, detune: 2 },
+        { frequency: 261.63, gain: 0.11, detune: -2 },
+        { frequency: 329.63, gain: 0.08, detune: 3 },
+        { frequency: 392.00, gain: 0.045, detune: 0 },
+      ];
+      const nodes = [master, filter];
+      for (const note of notes) {
+        const oscillator = context.createOscillator();
+        const voiceGain = context.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(note.frequency, now);
+        oscillator.detune.setValueAtTime(note.detune, now);
+        voiceGain.gain.setValueAtTime(note.gain, now);
+        oscillator.connect(voiceGain);
+        voiceGain.connect(filter);
+        oscillator.start(now);
+        nodes.push(oscillator, voiceGain);
+      }
+
+      // Very slow filter movement adds a subtle, breathing shimmer.
+      const lfo = context.createOscillator();
+      const lfoGain = context.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(0.035, now);
+      lfoGain.gain.setValueAtTime(180, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start(now);
+      nodes.push(lfo, lfoGain);
+
+      this.bgmGain = master;
+      this.bgmNodes = nodes;
+    } catch (error) {
+      // Background music is optional and must never interrupt gameplay.
+    }
+  }
+
+  stopBgm() {
+    if (!this.bgmNodes.length || !this.audioContext || this.audioContext.state === 'closed') return;
+    const now = this.audioContext.currentTime;
+    const nodes = this.bgmNodes;
+    this.bgmNodes = [];
+    this.bgmGain?.gain.cancelScheduledValues(now);
+    this.bgmGain?.gain.setValueAtTime(this.bgmGain.gain.value, now);
+    this.bgmGain?.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+    for (const node of nodes) {
+      if (typeof node.stop === 'function') {
+        try { node.stop(now + 0.4); } catch (error) { /* Already stopped. */ }
+      }
+      if (node !== this.bgmGain) {
+        window.setTimeout(() => {
+          try { node.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
+        }, 500);
+      }
+    }
+    this.bgmGain = null;
+  }
+
+  setBgmEnabled(enabled) {
+    this.bgmEnabled = Boolean(enabled);
+    if (this.bgmEnabled) this.startBgm();
+    else this.stopBgm();
+  }
+
+  setBgmVolume(volume) {
+    this.bgmVolume = Math.min(1, Math.max(0, Number(volume) || 0));
+    if (this.bgmGain && this.audioContext?.state !== 'closed') {
+      const now = this.audioContext.currentTime;
+      this.bgmGain.gain.setTargetAtTime(0.22 * this.bgmVolume, now, 0.08);
+    }
+  }
+
   playSound(kind = 'mine') {
     if (!this.soundEnabled) return;
 
     try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-
-      // Reuse one AudioContext and one master gain node for the entire scene.
-      this.audioContext ??= new AudioContextClass();
-      if (!this.audioMasterGain) {
-        this.audioMasterGain = this.audioContext.createGain();
-        this.audioMasterGain.gain.value = 0.8;
-        this.audioMasterGain.connect(this.audioContext.destination);
-      }
-
-      if (this.audioContext.state === 'closed') return;
+      this.ensureAudioContext();
+      if (!this.audioContext || this.audioContext.state === 'closed') return;
       if (this.audioContext.state === 'suspended') {
         this.audioContext.resume().catch(() => {
           // Audio is optional; a resume failure must never interrupt gameplay.
@@ -142,6 +249,9 @@ class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.loadGameState();
     this.ensureDailyMissionState();
+    this.input.once('pointerdown', () => this.startBgm());
+    this.input.keyboard?.once('keydown', () => this.startBgm());
+    this.events.once('shutdown', () => this.stopBgm());
     this.unlockedBadges = new Set(this.getBadges().filter((badge) => this.stats.crystalsEarned >= badge.threshold).map((badge) => badge.id));
 
     this.cameras.main.setBackgroundColor('#101827');
