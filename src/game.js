@@ -12,7 +12,8 @@ import {
   claimDailyAllClearReward,
 } from './daily-missions.js';
 
-const PRESTIGE_BASE_REQUIREMENT = 100_000_000;
+const PRESTIGE_REQUIREMENTS = [50_000_000, 100_000_000, 250_000_000, 300_000_000];
+const PRESTIGE_INCREMENT_AFTER_FOURTH = 50_000_000;
 const PRESTIGE_UPGRADE_DEFINITIONS = [
   { id: 'resonance', cost: 1, requires: [], nameJa: '共鳴核', nameEn: 'RESONANCE CORE', descJa: 'クリック威力と自動生産をそれぞれ10%強化', descEn: 'Increase click power and automatic production by 10%.', click: 0.10, production: 0.10 },
   { id: 'precision', cost: 1, requires: ['resonance'], nameJa: '精密採掘', nameEn: 'PRECISION MINING', descJa: 'クリック採掘の威力を25%強化', descEn: 'Increase manual mining power by 25%.', click: 0.25, production: 0 },
@@ -718,7 +719,11 @@ class GameScene extends Phaser.Scene {
   }
 
   getPrestigeRequirement() {
-    return PRESTIGE_BASE_REQUIREMENT * (this.prestigeCount + 1);
+    if (this.prestigeCount < PRESTIGE_REQUIREMENTS.length) {
+      return PRESTIGE_REQUIREMENTS[this.prestigeCount];
+    }
+    return PRESTIGE_REQUIREMENTS[PRESTIGE_REQUIREMENTS.length - 1]
+      + (this.prestigeCount - PRESTIGE_REQUIREMENTS.length + 1) * PRESTIGE_INCREMENT_AFTER_FOURTH;
   }
 
   getPrestigeMultipliers() {
