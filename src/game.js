@@ -13,6 +13,7 @@ import {
 } from './daily-missions.js';
 
 export function startGame(Phaser) {
+performance.mark('cf:startGame-enter');
 let leaderboardClient = null;
 let worldChampionStatus = null;
 let announcementsClient = null;
@@ -137,6 +138,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
+    performance.mark('cf:scene-create-start');
     const { width, height } = this.scale;
     this.loadGameState();
     this.ensureDailyMissionState();
@@ -263,6 +265,8 @@ class GameScene extends Phaser.Scene {
     this.time.addEvent({ delay: 30000, loop: true, callback: () => this.ensureDailyMissionState() });
     this.refreshLanguage();
     this.createCrystalEffects();
+    performance.mark('cf:scene-create-end');
+    performance.measure('CF: GameScene.create', 'cf:scene-create-start', 'cf:scene-create-end');
     this.game.events.emit('crystal-factory-scene-ready', this);
     if (this.offlineElapsedSeconds > 0) this.showOfflineReward();
   }
@@ -882,7 +886,10 @@ class GameScene extends Phaser.Scene {
   }
 }
 
+performance.mark('cf:phaser-constructor-start');
 const game = new Phaser.Game(createGameConfig(Phaser, GameScene));
+performance.mark('cf:phaser-constructor-return');
+performance.measure('CF: Phaser.Game constructor synchronous', 'cf:phaser-constructor-start', 'cf:phaser-constructor-return');
 
 let activeScene = null;
 
