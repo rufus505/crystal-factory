@@ -1,4 +1,5 @@
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
+import { createCrystal3D } from './game/systems/crystal-3d.js';
 import { createGameConfig } from './game/config/game-config.js';
 import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS } from './game/config/game-data.js';
 import {
@@ -393,11 +394,16 @@ class GameScene extends Phaser.Scene {
       .setScale(0.82)
       .setInteractive({ useHandCursor: true });
     this.crystalSprite = crystal;
+    this.crystal3D = createCrystal3D(this);
+    // Keep the Phaser hit target so mouse, touch, and keyboard gameplay stay unchanged.
+    // The visible crystal is rendered by the transparent Three.js overlay.
+    crystal.setAlpha(0);
     this.updateCrystalEvolution();
 
     crystal.on('pointerdown', (pointer) => {
       if (!this.input.enabled) return;
       this.collectCrystal(pointer);
+      this.crystal3D?.pulse();
       this.tweens.add({
         targets: crystal,
         scaleX: 0.76,
@@ -970,7 +976,6 @@ class GameScene extends Phaser.Scene {
     const crystal = this.crystalSprite;
     if (!crystal) return;
     this.tweens.add({ targets: crystal, angle: 2, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.tweens.add({ targets: crystal, alpha: 0.82, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   refreshLanguage() {
@@ -1041,6 +1046,7 @@ class GameScene extends Phaser.Scene {
     if (this.currentCrystalStage === stageIndex && this.currentCrystalLanguage === this.language) return;
     this.currentCrystalStage = stageIndex;
     this.currentCrystalLanguage = this.language;
+    this.crystal3D?.setStage(stage.key);
 
     if (this.crystalSprite && this.crystalSprite.texture.key !== this.getCrystalTextureKey()) {
       this.createCrystalTexture(stage.key);
