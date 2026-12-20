@@ -1,4 +1,5 @@
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
+import { createCrystal3D } from './game/systems/crystal-3d.js';
 import { createGameConfig } from './game/config/game-config.js';
 import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS } from './game/config/game-data.js';
 import {
@@ -393,19 +394,20 @@ class GameScene extends Phaser.Scene {
       .setScale(0.82)
       .setInteractive({ useHandCursor: true });
     this.crystalSprite = crystal;
+    this.crystal3D = createCrystal3D(this);
+    // Keep the Phaser sprite for evolution state, but use a dedicated invisible
+    // Zone for input so alpha=0 on the sprite cannot interfere with hit testing.
+    crystal.setAlpha(this.crystal3D ? 0 : 1);
     this.updateCrystalEvolution();
 
-    crystal.on('pointerdown', (pointer) => {
+    this.crystalHitArea = this.add.zone(width / 2, 244, 190, 190)
+      .setDepth(10)
+      .setInteractive({ useHandCursor: true });
+
+    this.crystalHitArea.on('pointerdown', (pointer) => {
       if (!this.input.enabled) return;
       this.collectCrystal(pointer);
-      this.tweens.add({
-        targets: crystal,
-        scaleX: 0.76,
-        scaleY: 0.76,
-        duration: 65,
-        yoyo: true,
-        ease: 'Quad.easeOut',
-      });
+      this.crystal3D?.pulse();
     });
 
     this.productionText = this.add.text(width / 2, 322, 'TOTAL PRODUCTION  +0 CRYSTALS / SEC', {
@@ -436,6 +438,7 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', (event) => {
       event.preventDefault();
       this.collectCrystal({ x: width / 2, y: 244 });
+      this.crystal3D?.pulse();
     });
 
     this.time.addEvent({
@@ -970,7 +973,6 @@ class GameScene extends Phaser.Scene {
     const crystal = this.crystalSprite;
     if (!crystal) return;
     this.tweens.add({ targets: crystal, angle: 2, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.tweens.add({ targets: crystal, alpha: 0.82, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   refreshLanguage() {
@@ -1041,6 +1043,7 @@ class GameScene extends Phaser.Scene {
     if (this.currentCrystalStage === stageIndex && this.currentCrystalLanguage === this.language) return;
     this.currentCrystalStage = stageIndex;
     this.currentCrystalLanguage = this.language;
+    this.crystal3D?.setStage(stage.key);
 
     if (this.crystalSprite && this.crystalSprite.texture.key !== this.getCrystalTextureKey()) {
       this.createCrystalTexture(stage.key);
@@ -1056,6 +1059,7 @@ class GameScene extends Phaser.Scene {
     this.evolutionText?.setText(label);
 
     if (changed && this.crystalSprite) {
+      this.crystal3D?.pulse();
       this.playSound('upgrade');
       this.tweens.add({
         targets: this.crystalSprite,
