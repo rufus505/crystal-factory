@@ -442,6 +442,7 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', (event) => {
       event.preventDefault();
       this.collectCrystal({ x: width / 2, y: 244 });
+      this.crystal3D?.pulse();
     });
 
     this.time.addEvent({
@@ -1062,6 +1063,7 @@ class GameScene extends Phaser.Scene {
     this.evolutionText?.setText(label);
 
     if (changed && this.crystalSprite) {
+      this.crystal3D?.pulse();
       this.playSound('upgrade');
       this.tweens.add({
         targets: this.crystalSprite,
