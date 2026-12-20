@@ -1748,7 +1748,7 @@ function updatePlayerOverview() {
   const unlockedBadges = activeScene.getBadges().filter((badge) => data.crystalsEarned >= badge.threshold).length
     + activeScene.purchasedMissionBadges.length + (worldChampionStatus === true ? 1 : 0);
   document.querySelector('#player-avatar-heading').textContent = ja ? 'プロフィールアイコン' : 'PROFILE AVATAR';
-  document.querySelector('#player-avatar-owned-count').textContent = ja ? `${activeScene.ownedAvatarIds.length} / 13 所持` : `${activeScene.ownedAvatarIds.length} / 13 OWNED`;
+  document.querySelector('#player-avatar-owned-count').textContent = ja ? `${activeScene.ownedAvatarIds.length} / 12 所持` : `${activeScene.ownedAvatarIds.length} / 12 OWNED`;
   document.querySelector('#player-avatar-shop-hint').textContent = ja ? '新しいクリスタルはミッションショップで交換できます。購入したアイコンは何度でも無料で変更できます。' : 'Unlock more crystals in the Mission Shop. Owned avatars can be equipped for free at any time.';
   document.querySelector('#player-name').textContent = ja ? 'ローカルプレイヤー' : 'LOCAL PLAYER';
   document.querySelector('#player-rank').textContent = ja ? 'FACTORY EXPLORER' : 'FACTORY EXPLORER';
