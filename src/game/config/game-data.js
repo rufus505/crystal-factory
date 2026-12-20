@@ -17,7 +17,6 @@ const MISSION_SHOP_ITEMS = [
   { id: 'avatar-solar', type: 'avatar', avatarId: 'crystal-solar', rarity: 'legendary', cost: 1500, nameJa: '太陽の結晶', nameEn: 'SOLAR CRYSTAL', descJa: '太陽のような黄金の輝きを放つ伝説級。', descEn: 'A legendary crystal shining like the sun.' },
   { id: 'avatar-cosmic', type: 'avatar', avatarId: 'crystal-cosmic', rarity: 'legendary', cost: 1500, nameJa: '星界の結晶', nameEn: 'CELESTIAL CRYSTAL', descJa: '星々の力を宿した伝説級の結晶。', descEn: 'A legendary crystal carrying the power of stars.' },
   { id: 'avatar-abyss', type: 'avatar', avatarId: 'crystal-abyss', rarity: 'legendary', cost: 1500, nameJa: '深淵の結晶', nameEn: 'ABYSSAL CRYSTAL', descJa: '深淵の底で生まれた謎めいた結晶。', descEn: 'A mysterious crystal born in the abyss.' },
-];
   { id: 'avatar-blue', type: 'avatar', avatarId: 'crystal-blue', rarity: 'common', cost: 100, nameJa: '蒼い結晶', nameEn: 'AZURE CRYSTAL', descJa: '澄んだ青色に輝く基本のクリスタル。', descEn: 'A clear blue crystal with a calm glow.' },
   { id: 'avatar-cyan', type: 'avatar', avatarId: 'crystal-cyan', rarity: 'common', cost: 100, nameJa: '水晶の雫', nameEn: 'AQUA SHARD', descJa: '水のように透き通ったクリスタル。', descEn: 'A crystal as clear as flowing water.' },
   { id: 'avatar-green', type: 'avatar', avatarId: 'crystal-green', rarity: 'common', cost: 100, nameJa: '翠緑の結晶', nameEn: 'VERDANT CRYSTAL', descJa: '森の魔力を宿した緑の結晶。', descEn: 'A green crystal infused with forest energy.' },
@@ -30,6 +29,7 @@ const MISSION_SHOP_ITEMS = [
   { id: 'avatar-solar', type: 'avatar', avatarId: 'crystal-solar', rarity: 'legendary', cost: 1500, nameJa: '太陽の結晶', nameEn: 'SOLAR CRYSTAL', descJa: '太陽のような黄金の輝きを放つ伝説級。', descEn: 'A legendary crystal shining like the sun.' },
   { id: 'avatar-cosmic', type: 'avatar', avatarId: 'crystal-cosmic', rarity: 'legendary', cost: 1500, nameJa: '星界の結晶', nameEn: 'CELESTIAL CRYSTAL', descJa: '星々の力を宿した伝説級の結晶。', descEn: 'A legendary crystal carrying the power of stars.' },
   { id: 'avatar-abyss', type: 'avatar', avatarId: 'crystal-abyss', rarity: 'legendary', cost: 1500, nameJa: '深淵の結晶', nameEn: 'ABYSSAL CRYSTAL', descJa: '深淵の底で生まれた謎めいた結晶。', descEn: 'A mysterious crystal born in the abyss.' },
+];
 const MISSION_SHOP_BADGES = MISSION_SHOP_ITEMS.filter((item) => item.type === 'badge');
 const CRYSTAL_STAGES = [
   { key: 'blue', threshold: 0, nameJa: 'ブルー', nameEn: 'BLUE' },
