@@ -31,6 +31,7 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Online leaderboard** — Join with a guest profile, submit lifetime crystals earned, and compare your position with other players.
 - **Prestige system** — Reset selected factory progress in exchange for permanent progression, while carrying over remaining crystals.
 - **Permanent skill tree** — Spend prestige points on lasting bonuses to manual mining and automated production.
+- **Collectible crystal avatars** — Purchase preset crystal icons from the Mission Shop with mission points, then equip or switch between owned icons at any time. No custom image uploads are required.
 
 ## Crystal Evolution
 
@@ -193,6 +194,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **オンラインランキング** — ゲストプロフィールで参加し、累計獲得クリスタル数と自分の順位を確認。
 - **転生システム** — 一部の工場進行をリセットして永続的な成長要素を獲得。必要数を差し引いた残りのクリスタルは引き継ぎます。
 - **永続強化スキルツリー** — 転生ポイントを使い、手動採掘や自動生産を恒久的に強化。
+- **クリスタルアイコン** — ミッションポイントを使ってミッションショップで用意されたクリスタルアイコンを購入できます。購入済みのアイコンはショップからいつでも装備・変更できます。
 
 ## クリスタルの進化
 
