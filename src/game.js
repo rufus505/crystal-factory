@@ -395,23 +395,19 @@ class GameScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     this.crystalSprite = crystal;
     this.crystal3D = createCrystal3D(this);
-    // Keep the Phaser hit target so mouse, touch, and keyboard gameplay stay unchanged.
-    // The visible crystal is rendered by the transparent Three.js overlay.
+    // Keep the Phaser sprite for evolution state, but use a dedicated invisible
+    // Zone for input so alpha=0 on the sprite cannot interfere with hit testing.
     crystal.setAlpha(this.crystal3D ? 0 : 1);
     this.updateCrystalEvolution();
 
-    crystal.on('pointerdown', (pointer) => {
+    this.crystalHitArea = this.add.zone(width / 2, 244, 190, 190)
+      .setDepth(10)
+      .setInteractive({ useHandCursor: true });
+
+    this.crystalHitArea.on('pointerdown', (pointer) => {
       if (!this.input.enabled) return;
       this.collectCrystal(pointer);
       this.crystal3D?.pulse();
-      this.tweens.add({
-        targets: crystal,
-        scaleX: 0.76,
-        scaleY: 0.76,
-        duration: 65,
-        yoyo: true,
-        ease: 'Quad.easeOut',
-      });
     });
 
     this.productionText = this.add.text(width / 2, 322, 'TOTAL PRODUCTION  +0 CRYSTALS / SEC', {
