@@ -587,3 +587,74 @@ footer span { padding: 0 8px; color: #3b82b8; }
   image-rendering: auto;
   pointer-events: none;
 }
+
+
+/* Player Center */
+.player-backdrop { z-index: 75; }
+.player-card {
+  width: min(100%, 760px); max-height: min(88vh, 820px); padding: 22px;
+  border-color: #315b7d; background: linear-gradient(145deg,#111f32,#0c1727 72%);
+}
+.player-heading { margin-bottom: 16px; }
+.player-eyebrow { margin: 0 0 5px; color: #63b9e8; font: 9px monospace; letter-spacing: 2px; }
+.player-heading h2 { margin: 0; color: #e8f6ff; font: 700 20px monospace; }
+.player-profile-banner {
+  display:flex; align-items:center; gap:14px; padding:16px; margin-bottom:16px;
+  border:1px solid #315b7d; border-radius:8px;
+  background: radial-gradient(ellipse at 12% 50%,rgba(49,139,192,.24),transparent 55%),#13263b;
+}
+.player-avatar {
+  display:grid; place-items:center; flex:0 0 52px; height:52px; border:1px solid #66c8f3;
+  border-radius:12px; color:#9ce4ff; background:linear-gradient(145deg,#1b5277,#10243a);
+  box-shadow:0 0 24px rgba(70,185,239,.16); font-size:34px;
+}
+.player-identity { display:grid; gap:5px; min-width:0; }
+.player-identity strong { color:#e8f6ff; font:700 13px monospace; letter-spacing:1px; }
+.player-identity span { color:#83a9c8; font:9px monospace; letter-spacing:1px; }
+.player-level {
+  margin-left:auto; padding:7px 9px; border:1px solid #397ca5; border-radius:5px;
+  color:#a8e3ff; background:#102b42; font:700 10px monospace; white-space:nowrap;
+}
+.player-tabs { display:flex; gap:6px; overflow-x:auto; padding:0 0 12px; margin-bottom:16px; border-bottom:1px solid #263d59; }
+.player-tabs button {
+  flex:1 0 auto; border:1px solid #2b4965; border-radius:5px; padding:9px 12px;
+  background:#142237; color:#9bb8d9; font:11px monospace; cursor:pointer;
+}
+.player-tabs button.is-active { border-color:#64c8f2; background:#1b3c57; color:#d9f4ff; box-shadow:inset 0 -2px #64c8f2; }
+.player-view[hidden] { display:none; }
+.player-metric-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.player-metric {
+  display:grid; gap:9px; min-width:0; padding:14px; border:1px solid #263f5b;
+  border-radius:7px; background:linear-gradient(145deg,#152940,#101d30);
+}
+.player-metric span { color:#8daac5; font-size:10px; }
+.player-metric strong { color:#dff5ff; font:700 clamp(15px,3vw,20px) monospace; overflow-wrap:anywhere; }
+.player-section-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:2px 0 12px; }
+.player-section-heading h3 { margin:0; color:#dcefff; font:700 13px monospace; }
+.player-section-heading > span { color:#6385a3; font:9px monospace; letter-spacing:1px; text-align:right; }
+.player-quick-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.player-quick-actions button,.player-data-actions button {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+  padding:12px; border:1px solid #315a79; border-radius:6px; background:#142b42;
+  color:#bfeaff; font:11px monospace; text-align:left; cursor:pointer;
+}
+.player-quick-actions button:hover,.player-data-actions button:hover { background:#1b3c57; border-color:#64c8f2; }
+.player-quick-actions button span { color:#64c8f2; font-size:17px; }
+.player-view .stats-content { margin-top:8px; }
+.player-view .badges-content { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.player-view .settings-content { display:grid; gap:0; }
+.player-view .settings-row { border-color:#263d59; }
+.player-data-description,.player-data-note { color:#91abc4; font-size:11px; line-height:1.7; }
+.player-data-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:16px 0; }
+.player-data-status { min-height:18px; color:#8ed7fa; font-size:11px; }
+.player-data-note { padding:12px; border:1px solid #263d59; border-radius:6px; background:#101d30; }
+.player-toggle { border-color:#5aaed8 !important; background:#173b57 !important; color:#d9f4ff !important; }
+@media(max-width:600px) {
+  .player-card { padding:15px; max-height:90vh; }
+  .player-profile-banner { padding:12px; }
+  .player-metric-grid { gap:7px; }
+  .player-metric { padding:11px; }
+  .player-quick-actions,.player-data-actions { grid-template-columns:1fr; }
+  .player-view .badges-content { grid-template-columns:1fr; }
+  .player-tabs button { padding:9px 10px; }
+}
