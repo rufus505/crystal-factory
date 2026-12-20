@@ -87,7 +87,6 @@ function createCrystalCluster() {
 
   return cluster;
 }
-import * as THREE from 'three';
 const STAGE_TINTS = {
   blue: 0xffffff,
   cyan: 0x9cffff,
