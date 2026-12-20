@@ -18,6 +18,21 @@ import {
   claimDailyAllClearReward,
 } from './daily-missions.js';
 
+const PLAYER_AVATARS = [
+  { id:'crystal-blue', tier:'common', cost:0, color:'#39bdf2', light:'#d5f7ff', nameJa:'蒼天の結晶', nameEn:'AZURE CRYSTAL' },
+  { id:'crystal-cyan', tier:'common', cost:100, color:'#32d6dc', light:'#d9ffff', nameJa:'潮流の結晶', nameEn:'TIDAL CRYSTAL' },
+  { id:'crystal-rose', tier:'common', cost:100, color:'#e978a9', light:'#ffe0f0', nameJa:'紅玉の結晶', nameEn:'ROSE CRYSTAL' },
+  { id:'crystal-ember', tier:'rare', cost:300, color:'#f07843', light:'#ffe0ae', nameJa:'熾火の結晶', nameEn:'EMBER CRYSTAL' },
+  { id:'crystal-forest', tier:'rare', cost:300, color:'#55c98b', light:'#d8ffe6', nameJa:'森林の結晶', nameEn:'FOREST CRYSTAL' },
+  { id:'crystal-violet', tier:'rare', cost:300, color:'#a78bfa', light:'#eee6ff', nameJa:'紫電の結晶', nameEn:'VIOLET CRYSTAL' },
+  { id:'crystal-amethyst', tier:'epic', cost:700, color:'#a45de8', light:'#f2d9ff', nameJa:'アメジスト', nameEn:'AMETHYST' },
+  { id:'crystal-glacier', tier:'epic', cost:700, color:'#6ad8f4', light:'#e1fbff', nameJa:'氷河の結晶', nameEn:'GLACIER CRYSTAL' },
+  { id:'crystal-solar', tier:'epic', cost:700, color:'#e6b84e', light:'#fff2bd', nameJa:'太陽の結晶', nameEn:'SOLAR CRYSTAL' },
+  { id:'crystal-celestial', tier:'legendary', cost:1500, color:'#f3d477', light:'#fffbe0', nameJa:'天啓の結晶', nameEn:'CELESTIAL CRYSTAL' },
+  { id:'crystal-abyss', tier:'legendary', cost:1500, color:'#557de8', light:'#d7e5ff', nameJa:'深淵の結晶', nameEn:'ABYSS CRYSTAL' },
+  { id:'crystal-prism', tier:'legendary', cost:1500, color:'#e78bd9', light:'#fff0ff', nameJa:'七彩の結晶', nameEn:'PRISM CRYSTAL' },
+];
+const PLAYER_AVATAR_PROFILE_KEY = 'crystal-factory-player-avatar-profile-v1';
 const PRESTIGE_REQUIREMENTS = [50_000_000, 100_000_000, 250_000_000, 300_000_000];
 const PRESTIGE_INCREMENT_AFTER_FOURTH = 50_000_000;
 const PRESTIGE_UPGRADE_DEFINITIONS = [
@@ -79,6 +94,7 @@ class GameScene extends Phaser.Scene {
     this.missionPoints = 0;
     this.purchasedMissionBadges = [];
     this.activeBoosts = {};
+    this.loadPlayerAvatarProfile();
     this.language = localStorage.getItem('crystal-factory-language') || 'ja';
     this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
     this.bgmEnabled = localStorage.getItem('crystal-factory-bgm') !== 'off';
@@ -125,6 +141,45 @@ class GameScene extends Phaser.Scene {
     this.purchasedMissionBadges = [];
     this.activeBoosts = {};
     this.unlockedBadges = new Set();
+  }
+
+  loadPlayerAvatarProfile() {
+    try {
+      const profile = JSON.parse(localStorage.getItem(PLAYER_AVATAR_PROFILE_KEY) || '{}');
+      const owned = Array.isArray(profile.ownedAvatarIds) ? profile.ownedAvatarIds : ['crystal-blue'];
+      this.ownedAvatarIds = [...new Set(['crystal-blue', ...owned.filter((id) => PLAYER_AVATARS.some((avatar) => avatar.id === id))])];
+      this.avatarId = this.ownedAvatarIds.includes(profile.avatarId) ? profile.avatarId : 'crystal-blue';
+    } catch {
+      this.ownedAvatarIds = ['crystal-blue'];
+      this.avatarId = 'crystal-blue';
+    }
+  }
+
+  savePlayerAvatarProfile() {
+    try {
+      localStorage.setItem(PLAYER_AVATAR_PROFILE_KEY, JSON.stringify({ avatarId: this.avatarId, ownedAvatarIds: this.ownedAvatarIds }));
+    } catch { /* Cosmetic profile storage must never interrupt gameplay. */ }
+  }
+
+  buyPlayerAvatar(avatarId) {
+    const avatar = PLAYER_AVATARS.find((item) => item.id === avatarId);
+    if (!avatar || this.ownedAvatarIds.includes(avatarId) || this.missionPoints < avatar.cost) return false;
+    this.missionPoints -= avatar.cost;
+    this.ownedAvatarIds.push(avatarId);
+    this.avatarId = avatarId;
+    this.savePlayerAvatarProfile();
+    this.saveGameState();
+    this.playSound('reward');
+    updatePlayerAvatarDisplay();
+    return true;
+  }
+
+  equipPlayerAvatar(avatarId) {
+    if (!this.ownedAvatarIds.includes(avatarId)) return false;
+    this.avatarId = avatarId;
+    this.savePlayerAvatarProfile();
+    updatePlayerAvatarDisplay();
+    return true;
   }
 
   ensureAudioContext() {
@@ -1349,6 +1404,27 @@ function renderDailyMissions() {
       : `ALL-CLEAR BONUS +${DAILY_ALL_CLEAR_REWARD} PTS`;
 }
 
+function createAvatarDataUri(avatar) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${avatar.light}"/><stop offset=".38" stop-color="${avatar.color}"/><stop offset="1" stop-color="#102b50"/></linearGradient><radialGradient id="glow"><stop stop-color="${avatar.color}" stop-opacity=".55"/><stop offset="1" stop-color="${avatar.color}" stop-opacity="0"/></radialGradient></defs>
+    <rect width="96" height="96" rx="18" fill="#0c1b2e"/><circle cx="48" cy="48" r="39" fill="url(#glow)"/>
+    <path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-opacity=".8" stroke-width="2"/>
+    <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".13"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".34"/>
+    <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".28"/><path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  </svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function updatePlayerAvatarDisplay() {
+  if (!activeScene) return;
+  const avatar = PLAYER_AVATARS.find((item) => item.id === activeScene.avatarId) || PLAYER_AVATARS[0];
+  const image = document.querySelector('#player-avatar-image');
+  if (image) {
+    image.src = createAvatarDataUri(avatar);
+    image.alt = getPreferredLanguage() === 'ja' ? avatar.nameJa : avatar.nameEn;
+  }
+}
+
 function renderMissionShop() {
   if (!activeScene || !activeScene.sys.isActive()) return;
   const ja = getPreferredLanguage() === 'ja';
@@ -1381,6 +1457,34 @@ function renderMissionShop() {
     card.append(info, buy);
     missionShopContent.append(card);
   }
+
+  const avatarHeading = document.createElement('h3');
+  avatarHeading.className = 'mission-shop-category';
+  avatarHeading.textContent = ja ? 'クリスタルアイコン' : 'CRYSTAL AVATARS';
+  missionShopContent.append(avatarHeading);
+  for (const avatar of PLAYER_AVATARS) {
+    const owned = activeScene.ownedAvatarIds.includes(avatar.id);
+    const equipped = activeScene.avatarId === avatar.id;
+    const card = document.createElement('article');
+    card.className = `mission-shop-item mission-avatar-item tier-${avatar.tier}`;
+    const preview = document.createElement('img');
+    preview.className = 'mission-avatar-preview';
+    preview.alt = '';
+    preview.src = createAvatarDataUri(avatar);
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = ja ? avatar.nameJa : avatar.nameEn;
+    const description = document.createElement('p');
+    description.textContent = `${avatar.tier.toUpperCase()} · ${owned ? (ja ? '所持済み' : 'OWNED') : avatar.cost + (ja ? ' ミッションポイント' : ' MISSION PTS')}`;
+    info.append(title, description);
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.dataset.avatarId = avatar.id;
+    action.disabled = equipped || (!owned && activeScene.missionPoints < avatar.cost);
+    action.textContent = equipped ? (ja ? '装備中' : 'EQUIPPED') : owned ? (ja ? '装備する' : 'EQUIP') : (ja ? '購入する' : 'PURCHASE');
+    card.append(preview, info, action);
+    missionShopContent.append(card);
+  }
 }
 function openMissionShop() {
   renderMissionShop();
@@ -1395,6 +1499,14 @@ missionShopPanel.addEventListener('click', (event) => {
   if (event.target === missionShopPanel) hideMissionShop();
 });
 missionShopContent.addEventListener('click', (event) => {
+  const avatarButton = event.target.closest('button[data-avatar-id]');
+  if (avatarButton && activeScene) {
+    const avatarId = avatarButton.dataset.avatarId;
+    if (activeScene.ownedAvatarIds.includes(avatarId)) activeScene.equipPlayerAvatar(avatarId);
+    else activeScene.buyPlayerAvatar(avatarId);
+    renderMissionShop();
+    return;
+  }
   const button = event.target.closest('button[data-shop-item-id]');
   if (button && activeScene?.buyMissionShopItem(button.dataset.shopItemId)) renderMissionShop();
 });
@@ -1711,7 +1823,7 @@ async function renderPlayerTab(tab) {
     button.setAttribute('aria-selected', String(active));
   });
   playerViews.forEach((view) => { view.hidden = view.dataset.playerView !== tab; });
-  if (tab === 'overview') updatePlayerOverview();
+  if (tab === 'overview') { updatePlayerOverview(); updatePlayerAvatarDisplay(); }
   if (tab === 'statistics') {
     document.querySelector('#player-statistics-heading').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
     if (activeScene?.sys.isActive()) {
@@ -1743,6 +1855,7 @@ async function renderPlayerTab(tab) {
 
 function openPlayerPanel(tab = 'overview') {
   updatePlayerOverview();
+  updatePlayerAvatarDisplay();
   // Reuse the existing settings controls so preferences keep their current behavior.
   if (!playerSettingsContent.contains(document.querySelector('#settings-language-label'))) {
     playerSettingsContent.append(document.querySelector('#settings-panel .settings-content'));
