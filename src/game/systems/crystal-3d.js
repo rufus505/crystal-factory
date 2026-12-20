@@ -103,11 +103,18 @@ export function createCrystal3D(gameScene) {
   overlay.setAttribute('aria-hidden', 'true');
   host.append(overlay);
 
-  const renderer = new THREE.WebGLRenderer({
-    alpha: true,
-    antialias: true,
-    powerPreference: 'low-power',
-  });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: true,
+      powerPreference: 'low-power',
+    });
+  } catch (error) {
+    console.warn('WebGL is unavailable; using the original crystal renderer.', error);
+    overlay.remove();
+    return null;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
