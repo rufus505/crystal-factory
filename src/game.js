@@ -1689,15 +1689,6 @@ function updatePlayerOverview() {
     : `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`;
   document.querySelector('#player-metric-badges-label').textContent = ja ? '獲得バッジ' : 'BADGES UNLOCKED';
   document.querySelector('#player-metric-badges').textContent = String(unlockedBadges);
-  document.querySelector('#player-quick-title').textContent = ja ? 'クイックアクセス' : 'QUICK ACCESS';
-  const quickLabels = ja
-    ? { statistics: '統計を見る', badges: 'バッジを見る', settings: 'ゲーム設定' }
-    : { statistics: 'View statistics', badges: 'View badges', settings: 'Game settings' };
-  playerPanel.querySelectorAll('.player-quick-actions [data-player-tab]').forEach((button) => {
-    const label = button.querySelector('span');
-    button.firstChild.textContent = quickLabels[button.dataset.playerTab] + ' ';
-    if (label) label.textContent = '→';
-  });
   document.querySelector('#player-statistics-heading').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
   document.querySelector('#player-badges-heading').textContent = ja ? 'バッジコレクション' : 'BADGE COLLECTION';
   document.querySelector('#player-settings-heading').textContent = ja ? 'ゲーム設定' : 'GAME SETTINGS';
