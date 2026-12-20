@@ -21,6 +21,7 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Facilities and upgrades** — Expand production and improve the amount gained from each click.
 - **Save system** — Automatically save and restore progress using browser local storage, with structural validation, a lightweight corruption checksum, and a previous-save backup.
 - **Offline rewards** — Receive production accumulated while away, based on the saved production rate. Offline rewards are capped at 24 hours and must be collected.
+- **3D crystal model** — A faceted blue fantasy crystal cluster rendered with Three.js, featuring smooth continuous rotation, mining feedback, and stage-based color evolution. The original Phaser crystal remains as a fallback when WebGL is unavailable.
 - **Sound and visual effects** — Optional synthesized sound effects, an original crystal-like ambient BGM, crystal animation, and mining particles.
 - **Statistics** — Review mining, production, purchase, upgrade, and play-time statistics.
 - **Japanese / English** — Switch languages; the selected language is remembered.
@@ -84,7 +85,8 @@ Prestige points unlock permanent bonuses in the skill tree: Resonance improves b
 
 ## Technology Stack
 
-- **Phaser 3** — 2D game framework
+- **Phaser 3** — 2D game framework and gameplay input
+- **Three.js** — 3D crystal rendering and animation
 - **JavaScript (ES modules)** — Game logic
 - **Vite** — Development server and production build
 - **HTML / CSS** — Page structure and interface
@@ -153,6 +155,7 @@ The initial eight development phases are complete:
 8. Achievement badges
 9. Online leaderboard
 10. Live World Champion badge
+11. Three.js 3D crystal model
 
 The game is playable in the browser. Future improvements may expand the factory systems, progression, and overall game experience.
 
@@ -183,6 +186,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **サウンド・アニメーション** — 幻想的なアンビエントBGM、効果音の切り替え、結晶のアニメーション、採掘エフェクト
 - **統計画面** — 採掘回数、獲得数、購入数、プレイ時間などを確認
 - **日本語・英語対応** — 表示言語を切り替え、設定を保存
+- **3Dクリスタル** — Three.jsで描画した多面体の青いファンタジー鉱石。自然な連続回転、採掘時の反応、進化段階に応じた色の変化に対応。WebGLが利用できない環境では従来のPhaser製クリスタルにフォールバック。
 - **クリスタル進化** — 累計獲得数に応じてクリスタルの色と外観が変化
 - **バッジコレクション** — 累計獲得数に応じて5種類のバッジを獲得。未獲得バッジは黒いシルエットで表示。
 - **世界王者バッジ** — 世界ランキング1位のプレイヤーだけに付与され、順位が変わると自動的に解除。
@@ -243,7 +247,8 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 
 ## 使用技術
 
-- **Phaser 3** — 2Dゲームフレームワーク
+- **Phaser 3** — 2Dゲームフレームワーク・ゲーム操作
+- **Three.js** — 3Dクリスタルの描画・アニメーション
 - **JavaScript（ES Modules）** — ゲームロジック
 - **Vite** — 開発サーバー・ビルド
 - **HTML / CSS** — ページ構造・UI
@@ -306,6 +311,7 @@ npm run preview
 8. バッジコレクション
 9. オンラインランキング
 10. 世界王者バッジ
+11. Three.jsによる3Dクリスタル
 
 現在はブラウザ上でプレイできます。今後は工場システムや成長要素、ゲーム体験の拡張を検討しています。
 
