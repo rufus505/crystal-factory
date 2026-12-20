@@ -1756,7 +1756,7 @@ function updateToolbarLabels() {
   prestigeClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   missionShopClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   document.querySelector('#mission-shop-title').textContent = ja ? 'ミッションショップ' : 'MISSION SHOP';
-  document.querySelector('#mission-shop-note').textContent = ja ? 'ミッションポイントで限定バッジや一時ブーストを交換できます。' : 'Exchange mission points for exclusive badges and temporary boosts.';
+  document.querySelector('#mission-shop-note').textContent = ja ? 'ミッションポイントで限定バッジ・一時ブースト・クリスタルアイコンを交換できます。' : 'Exchange mission points for exclusive badges, temporary boosts, and crystal avatars.';
   if (!missionShopPanel.hidden) renderMissionShop();
   if (!prestigePanel.hidden) renderPrestigePanel();
   dailyMissionsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
