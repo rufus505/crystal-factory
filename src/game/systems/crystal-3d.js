@@ -194,8 +194,9 @@ export function createCrystal3D(gameScene) {
     frameId = window.requestAnimationFrame(animate);
     if (!modelReady || document.visibilityState === 'hidden') return;
 
-    crystalGroup.rotation.z = Math.sin(now * 0.00042) * 0.035;
-    crystalGroup.rotation.y = Math.sin(now * 0.00025) * 0.16;
+    // Rotate continuously around the vertical axis instead of rocking
+    // back and forth like a pendulum. One full turn takes about 35 seconds.
+    crystalGroup.rotation.z = now * 0.00018;
 
     if (pulseStrength > 0) {
       const elapsed = now - pulseStartedAt;
