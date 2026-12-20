@@ -1418,7 +1418,7 @@ function createAvatarDataUri(avatar) {
        <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".18"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".46"/>
        <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".3"/>
        <path d="M48 8 48 49 24 25Z M48 49 72 25 82 57Z M48 49 14 57 48 88Z" fill="none" stroke="${avatar.light}" stroke-opacity=".7" stroke-width="1.2"/>
-       <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"/`
+       <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"/>`
     : epic
       ? `<circle cx="48" cy="48" r="38" fill="none" stroke="${avatar.color}" stroke-width="2" stroke-dasharray="4 5" opacity=".8"/>
          <path d="M14 30 7 22 18 23Z M82 30 89 22 78 23Z M14 66 7 74 18 73Z M82 66 89 74 78 73Z" fill="${avatar.light}" opacity=".9"/>
@@ -1439,7 +1439,7 @@ function createAvatarDataUri(avatar) {
         : `<path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-opacity=".8" stroke-width="2"/>
            <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".13"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".34"/>
            <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".28"/>
-           <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/`;
+           <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
     <defs>
       <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${avatar.light}"/><stop offset=".38" stop-color="${avatar.color}"/><stop offset="1" stop-color="#102b50"/></linearGradient>
