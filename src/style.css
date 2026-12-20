@@ -672,3 +672,39 @@ footer span { padding: 0 8px; color: #3b82b8; }
   .player-view .badges-content { grid-template-columns:1fr; }
   .player-tabs button { padding:9px 10px; }
 }
+
+
+/* Official Discord shortcut on the title screen */
+.title-discord-link {
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgba(139, 197, 239, .42);
+  border-radius: 50%;
+  background: rgba(25, 48, 73, .88);
+  color: #c9e8ff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .34), 0 0 22px rgba(88, 169, 226, .16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.title-discord-link svg { width: 27px; height: 27px; }
+.title-discord-link:hover {
+  transform: translateY(-3px);
+  border-color: #9cdbff;
+  background: #263f60;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .4), 0 0 25px rgba(88, 169, 226, .3);
+}
+.title-discord-link:focus-visible {
+  outline: 2px solid #b8edff;
+  outline-offset: 4px;
+}
+@media (max-width: 600px) {
+  .title-discord-link { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 50px; height: 50px; }
+  .title-discord-link svg { width: 25px; height: 25px; }
+}
