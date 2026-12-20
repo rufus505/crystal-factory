@@ -234,5 +234,9 @@ export function createCrystal3D(gameScene) {
   }
 
   gameScene.events.once('shutdown', destroy);
-  return { pulse, setStage, destroy };
+  function setVisible(visible) {
+    overlay.style.visibility = visible ? 'visible' : 'hidden';
+  }
+
+  return { pulse, setStage, setVisible, destroy };
 }
