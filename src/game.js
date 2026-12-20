@@ -397,7 +397,7 @@ class GameScene extends Phaser.Scene {
     this.crystal3D = createCrystal3D(this);
     // Keep the Phaser hit target so mouse, touch, and keyboard gameplay stay unchanged.
     // The visible crystal is rendered by the transparent Three.js overlay.
-    crystal.setAlpha(0);
+    crystal.setAlpha(this.crystal3D ? 0 : 1);
     this.updateCrystalEvolution();
 
     crystal.on('pointerdown', (pointer) => {
