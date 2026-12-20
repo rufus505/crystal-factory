@@ -1,4 +1,6 @@
 
+import * as THREE from 'three';
+
 const CRYSTAL_PALETTE = [0x062d91, 0x075acb, 0x0f96eb, 0x2dc3ff, 0x0a3c9f, 0x50d2ff];
 
 function makeCrystalMesh(height, radius, center, lean = [0, 0], twist = 0) {
