@@ -734,6 +734,10 @@ class GameScene extends Phaser.Scene {
   showOfflineReward() {
     const { width, height } = this.scale;
     const ja = this.language === 'ja';
+
+    // The Three.js canvas is a separate DOM layer above the Phaser canvas.
+    // Hide it while the Phaser-rendered reward modal is open.
+    this.crystal3D?.setVisible(false);
     const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x050b14, 0.88)
       .setDepth(100)
       .setInteractive();
@@ -783,6 +787,7 @@ class GameScene extends Phaser.Scene {
       this.saveGameState();
       [overlay, panel, heading, subtitle, elapsed, rate, reward, button, buttonText]
         .forEach((item) => item.destroy());
+      this.crystal3D?.setVisible(true);
     });
   }
 
