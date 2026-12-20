@@ -1405,16 +1405,52 @@ function renderDailyMissions() {
 }
 
 function createAvatarDataUri(avatar) {
+  const rare = avatar.tier === 'rare';
+  const epic = avatar.tier === 'epic';
+  const legendary = avatar.tier === 'legendary';
+  const decoration = legendary
+    ? `<circle cx="48" cy="48" r="39" fill="none" stroke="${avatar.light}" stroke-width="1.4" opacity=".72"/>
+       <circle cx="48" cy="48" r="33" fill="none" stroke="${avatar.color}" stroke-width="1" stroke-dasharray="2 4" opacity=".9"/>
+       <path d="M48 2 53 17 69 8 65 24 84 25 72 38 91 48 72 58 84 72 65 72 69 88 53 79 48 94 43 79 27 88 31 72 12 72 24 58 5 48 24 38 12 25 31 24 27 8 43 17Z" fill="${avatar.color}" opacity=".16" stroke="${avatar.light}" stroke-width="1"/>
+       <path d="M48 4 52 16 64 11 60 25 76 26 66 39 85 48 66 57 76 70 60 71 64 85 52 80 48 92 44 80 32 85 36 71 20 70 30 57 11 48 30 39 20 26 36 25 32 11 44 16Z" fill="none" stroke="${avatar.light}" stroke-width="1.2" opacity=".75"/>
+       <path d="M17 18 20 25 27 28 20 31 17 38 14 31 7 28 14 25Z M78 12 81 19 88 22 81 25 78 32 75 25 68 22 75 19Z M79 70 82 77 89 80 82 83 79 90 76 83 69 80 76 77Z" fill="${avatar.light}"/>
+       <path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-width="2.2"/>
+       <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".18"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".46"/>
+       <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".3"/>
+       <path d="M48 8 48 49 24 25Z M48 49 72 25 82 57Z M48 49 14 57 48 88Z" fill="none" stroke="${avatar.light}" stroke-opacity=".7" stroke-width="1.2"/>
+       <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"/`
+    : epic
+      ? `<circle cx="48" cy="48" r="38" fill="none" stroke="${avatar.color}" stroke-width="2" stroke-dasharray="4 5" opacity=".8"/>
+         <path d="M14 30 7 22 18 23Z M82 30 89 22 78 23Z M14 66 7 74 18 73Z M82 66 89 74 78 73Z" fill="${avatar.light}" opacity=".9"/>
+         <path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-width="2.2"/>
+         <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".2"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".48"/>
+         <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".32"/>
+         <path d="M48 8 48 49 24 25Z M48 49 72 25 82 57Z M48 49 14 57 48 88Z" fill="none" stroke="${avatar.light}" stroke-opacity=".8" stroke-width="1.3"/>
+         <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"/>
+         <path d="M48 2 51 11 60 14 51 17 48 26 45 17 36 14 45 11Z M88 48 90 54 96 56 90 58 88 64 86 58 80 56 86 54Z" fill="${avatar.light}"/`
+      : rare
+        ? `<circle cx="48" cy="48" r="37" fill="none" stroke="${avatar.color}" stroke-width="1.5" opacity=".65"/>
+           <path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-width="2"/>
+           <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".17"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".42"/>
+           <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".28"/>
+           <path d="M48 8 48 49 24 25Z M48 49 72 25 82 57Z M48 49 14 57 48 88Z" fill="none" stroke="${avatar.light}" stroke-opacity=".75" stroke-width="1.2"/>
+           <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+           <path d="M15 18 18 25 25 28 18 31 15 38 12 31 5 28 12 25Z M80 66 83 72 89 75 83 78 80 84 77 78 71 75 77 72Z" fill="${avatar.light}"/`
+        : `<path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-opacity=".8" stroke-width="2"/>
+           <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".13"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".34"/>
+           <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".28"/>
+           <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${avatar.light}"/><stop offset=".38" stop-color="${avatar.color}"/><stop offset="1" stop-color="#102b50"/></linearGradient><radialGradient id="glow"><stop stop-color="${avatar.color}" stop-opacity=".55"/><stop offset="1" stop-color="${avatar.color}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="96" height="96" rx="18" fill="#0c1b2e"/><circle cx="48" cy="48" r="39" fill="url(#glow)"/>
-    <path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-opacity=".8" stroke-width="2"/>
-    <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".13"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".34"/>
-    <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".28"/><path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${avatar.light}"/><stop offset=".38" stop-color="${avatar.color}"/><stop offset="1" stop-color="#102b50"/></linearGradient>
+      <radialGradient id="glow"><stop stop-color="${avatar.color}" stop-opacity=".72"/><stop offset="1" stop-color="${avatar.color}" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="96" height="96" rx="18" fill="#0c1b2e"/>
+    <circle cx="48" cy="48" r="45" fill="url(#glow)"/>
+    ${decoration}
   </svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
-
 function updatePlayerAvatarDisplay() {
   if (!activeScene) return;
   const avatar = PLAYER_AVATARS.find((item) => item.id === activeScene.avatarId) || PLAYER_AVATARS[0];
