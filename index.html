@@ -70,15 +70,73 @@
         <h1>CRYSTAL FACTORY</h1>
       </header>
       <nav class="game-toolbar" aria-label="Game settings">
-        <button id="settings-toggle" type="button">設定</button>
-        <button id="stats-toggle" type="button">統計</button>
-        <button id="badges-toggle" type="button">バッジ</button>
+        <button id="player-toggle" class="player-toggle" type="button">プレイヤー</button>
+        <button id="settings-toggle" type="button" hidden>設定</button>
+        <button id="stats-toggle" type="button" hidden>統計</button>
+        <button id="badges-toggle" type="button" hidden>バッジ</button>
         <button id="daily-missions-toggle" type="button">ミッション</button>
         <button id="mission-shop-toggle" type="button">ミッションショップ</button>
         <button id="prestige-toggle" type="button">転生</button>
         <button id="announcements-toggle" class="announcement-toggle" type="button" aria-label="公式通知"><span id="announcements-label">公式通知</span><span id="announcements-unread" class="announcement-unread" hidden>0</span></button>
         <button id="leaderboard-toggle" type="button">ランキング</button>
       </nav>
+      <section id="player-panel" class="stats-backdrop player-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="player-title">
+        <div class="stats-card player-card">
+          <div class="stats-heading player-heading">
+            <div><p class="player-eyebrow">CRYSTAL FACTORY / PLAYER CENTER</p><h2 id="player-title">プレイヤー</h2></div>
+            <button id="player-close" type="button" aria-label="閉じる">×</button>
+          </div>
+          <div class="player-profile-banner">
+            <div class="player-avatar" aria-hidden="true">◇</div>
+            <div class="player-identity"><strong id="player-name">CRYSTAL PLAYER</strong><span id="player-rank">FACTORY EXPLORER</span></div>
+            <span class="player-level" id="player-level">LV. 1</span>
+          </div>
+          <nav class="player-tabs" aria-label="プレイヤーメニュー">
+            <button type="button" data-player-tab="overview" class="is-active">概要</button>
+            <button type="button" data-player-tab="statistics">統計</button>
+            <button type="button" data-player-tab="badges">実績</button>
+            <button type="button" data-player-tab="settings">設定</button>
+            <button type="button" data-player-tab="data">データ管理</button>
+          </nav>
+          <section class="player-view" data-player-view="overview">
+            <div class="player-metric-grid">
+              <article class="player-metric"><span id="player-metric-crystals-label">累計獲得クリスタル</span><strong id="player-metric-crystals">0</strong></article>
+              <article class="player-metric"><span id="player-metric-prestige-label">転生回数</span><strong id="player-metric-prestige">0</strong></article>
+              <article class="player-metric"><span id="player-metric-time-label">プレイ時間</span><strong id="player-metric-time">0分</strong></article>
+              <article class="player-metric"><span id="player-metric-badges-label">バッジ</span><strong id="player-metric-badges">0</strong></article>
+            </div>
+            <div class="player-section-heading"><h3 id="player-quick-title">クイックアクセス</h3><span>QUICK ACCESS</span></div>
+            <div class="player-quick-actions">
+              <button type="button" data-player-tab="statistics">統計を見る <span>→</span></button>
+              <button type="button" data-player-tab="badges">バッジを見る <span>→</span></button>
+              <button type="button" data-player-tab="settings">ゲーム設定 <span>→</span></button>
+            </div>
+          </section>
+          <section class="player-view" data-player-view="statistics" hidden>
+            <div class="player-section-heading"><h3 id="player-statistics-heading">ゲーム統計</h3><span>GAME STATISTICS</span></div>
+            <div id="player-stats-content" class="stats-content"></div>
+          </section>
+          <section class="player-view" data-player-view="badges" hidden>
+            <div class="player-section-heading"><h3 id="player-badges-heading">バッジコレクション</h3><span id="player-badges-count" class="badges-count"></span></div>
+            <div id="player-badges-content" class="badges-content"></div>
+          </section>
+          <section class="player-view" data-player-view="settings" hidden>
+            <div class="player-section-heading"><h3 id="player-settings-heading">ゲーム設定</h3><span>GAME SETTINGS</span></div>
+            <div id="player-settings-content" class="settings-content"></div>
+          </section>
+          <section class="player-view" data-player-view="data" hidden>
+            <div class="player-section-heading"><h3 id="player-data-heading">データ管理</h3><span>SAVE DATA</span></div>
+            <p id="player-data-description" class="player-data-description">セーブデータをファイルに保存したり、バックアップから復元できます。</p>
+            <div class="player-data-actions">
+              <button id="player-export" type="button">セーブデータをエクスポート</button>
+              <button id="player-import" type="button">セーブデータをインポート</button>
+              <input id="player-import-file" type="file" accept="application/json,.json" hidden />
+            </div>
+            <p id="player-data-status" class="player-data-status" role="status" aria-live="polite"></p>
+            <p id="player-data-note" class="player-data-note">データはこのブラウザ内に保存されています。別端末とは自動同期されません。</p>
+          </section>
+        </div>
+      </section>
       <section id="settings-panel" class="stats-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="settings-title">
         <div class="stats-card settings-card">
           <div class="stats-heading"><h2 id="settings-title">設定</h2><button id="settings-close" type="button" aria-label="閉じる">×</button></div>
