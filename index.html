@@ -87,7 +87,7 @@
             <button id="player-close" type="button" aria-label="閉じる">×</button>
           </div>
           <div class="player-profile-banner">
-            <div class="player-avatar" aria-hidden="true">◇</div>
+            <div id="player-avatar" class="player-avatar crystal-avatar crystal-blue" role="img" aria-label="蒼い結晶"></div>
             <div class="player-identity"><strong id="player-name">CRYSTAL PLAYER</strong><span id="player-rank">FACTORY EXPLORER</span></div>
             <span class="player-level" id="player-level">LV. 1</span>
           </div>
@@ -99,7 +99,7 @@
             <button type="button" data-player-tab="data">データ管理</button>
           </nav>
           <section class="player-view" data-player-view="overview">
-            <div class="player-metric-grid">
+            <section class="player-avatar-section"><div class="player-section-heading"><h3 id="player-avatar-heading">プロフィールアイコン</h3><span id="player-avatar-owned-count"></span></div><div id="player-avatar-collection" class="player-avatar-collection"></div><p id="player-avatar-shop-hint" class="player-data-note">新しいアイコンはミッションショップで交換できます。</p></section><div class="player-metric-grid">
               <article class="player-metric"><span id="player-metric-crystals-label">累計獲得クリスタル</span><strong id="player-metric-crystals">0</strong></article>
               <article class="player-metric"><span id="player-metric-prestige-label">転生回数</span><strong id="player-metric-prestige">0</strong></article>
               <article class="player-metric"><span id="player-metric-time-label">プレイ時間</span><strong id="player-metric-time">0分</strong></article>
