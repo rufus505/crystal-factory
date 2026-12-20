@@ -1405,51 +1405,89 @@ function renderDailyMissions() {
 }
 
 function createAvatarDataUri(avatar) {
+  // Render avatars to PNG with Canvas instead of SVG data URLs. This avoids
+  // Safari/iOS SVG decoding differences for the more decorative rarities.
+  const canvas = document.createElement('canvas');
+  canvas.width = 192;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  const scale = 2;
+  ctx.scale(scale, scale);
   const rare = avatar.tier === 'rare';
   const epic = avatar.tier === 'epic';
   const legendary = avatar.tier === 'legendary';
-  const decoration = legendary
-    ? `<circle cx="48" cy="48" r="39" fill="none" stroke="${avatar.light}" stroke-width="1.4" opacity=".72"/>
-       <circle cx="48" cy="48" r="33" fill="none" stroke="${avatar.color}" stroke-width="1" stroke-dasharray="2 4" opacity=".9"/>
-       <path d="M48 2 53 17 69 8 65 24 84 25 72 38 91 48 72 58 84 72 65 72 69 88 53 79 48 94 43 79 27 88 31 72 12 72 24 58 5 48 24 38 12 25 31 24 27 8 43 17Z" fill="${avatar.color}" opacity=".16" stroke="${avatar.light}" stroke-width="1"/>
-       <path d="M48 4 52 16 64 11 60 25 76 26 66 39 85 48 66 57 76 70 60 71 64 85 52 80 48 92 44 80 32 85 36 71 20 70 30 57 11 48 30 39 20 26 36 25 32 11 44 16Z" fill="none" stroke="${avatar.light}" stroke-width="1.2" opacity=".75"/>
-       <path d="M17 18 20 25 27 28 20 31 17 38 14 31 7 28 14 25Z M78 12 81 19 88 22 81 25 78 32 75 25 68 22 75 19Z M79 70 82 77 89 80 82 83 79 90 76 83 69 80 76 77Z" fill="${avatar.light}"/>
-       <path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-width="2.2"/>
-       <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".18"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".46"/>
-       <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".3"/>
-       <path d="M48 8 48 49 24 25Z M48 49 72 25 82 57Z M48 49 14 57 48 88Z" fill="none" stroke="${avatar.light}" stroke-opacity=".7" stroke-width="1.2"/>
-       <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"/>`
-    : epic
-      ? `<circle cx="48" cy="48" r="38" fill="none" stroke="${avatar.color}" stroke-width="2" stroke-dasharray="4 5" opacity=".8"/>
-         <path d="M14 30 7 22 18 23Z M82 30 89 22 78 23Z M14 66 7 74 18 73Z M82 66 89 74 78 73Z" fill="${avatar.light}" opacity=".9"/>
-         <path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-width="2.2"/>
-         <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".2"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".48"/>
-         <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".32"/>
-         <path d="M48 8 48 49 24 25Z M48 49 72 25 82 57Z M48 49 14 57 48 88Z" fill="none" stroke="${avatar.light}" stroke-opacity=".8" stroke-width="1.3"/>
-         <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"/>
-         <path d="M48 2 51 11 60 14 51 17 48 26 45 17 36 14 45 11Z M88 48 90 54 96 56 90 58 88 64 86 58 80 56 86 54Z" fill="${avatar.light}"/`
-      : rare
-        ? `<circle cx="48" cy="48" r="37" fill="none" stroke="${avatar.color}" stroke-width="1.5" opacity=".65"/>
-           <path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-width="2"/>
-           <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".17"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".42"/>
-           <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".28"/>
-           <path d="M48 8 48 49 24 25Z M48 49 72 25 82 57Z M48 49 14 57 48 88Z" fill="none" stroke="${avatar.light}" stroke-opacity=".75" stroke-width="1.2"/>
-           <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
-           <path d="M15 18 18 25 25 28 18 31 15 38 12 31 5 28 12 25Z M80 66 83 72 89 75 83 78 80 84 77 78 71 75 77 72Z" fill="${avatar.light}"/`
-        : `<path d="M48 8 72 25 82 57 48 88 14 57 24 25Z" fill="url(#g)" stroke="${avatar.light}" stroke-opacity=".8" stroke-width="2"/>
-           <path d="M48 8 48 88 14 57 24 25Z" fill="#fff" opacity=".13"/><path d="M48 8 72 25 48 49Z" fill="#fff" opacity=".34"/>
-           <path d="M48 49 82 57 48 88Z" fill="#06162d" opacity=".28"/>
-           <path d="M34 24 45 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-    <defs>
-      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${avatar.light}"/><stop offset=".38" stop-color="${avatar.color}"/><stop offset="1" stop-color="#102b50"/></linearGradient>
-      <radialGradient id="glow"><stop stop-color="${avatar.color}" stop-opacity=".72"/><stop offset="1" stop-color="${avatar.color}" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="96" height="96" rx="18" fill="#0c1b2e"/>
-    <circle cx="48" cy="48" r="45" fill="url(#glow)"/>
-    ${decoration}
-  </svg>`;
-  return `data:image/svg+xml;base64,${btoa(svg)}`;
+
+  ctx.fillStyle = '#0c1b2e';
+  ctx.fillRect(0, 0, 96, 96);
+
+  const glow = ctx.createRadialGradient(48, 48, 4, 48, 48, 46);
+  glow.addColorStop(0, avatar.color + 'b8');
+  glow.addColorStop(1, avatar.color + '00');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 96, 96);
+
+  const polygon = (points, fill, stroke = null, lineWidth = 1) => {
+    ctx.beginPath();
+    points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+  };
+  const crystal = [[48,8],[72,25],[82,57],[48,88],[14,57],[24,25]];
+  const gradient = ctx.createLinearGradient(18, 12, 78, 84);
+  gradient.addColorStop(0, avatar.light);
+  gradient.addColorStop(.38, avatar.color);
+  gradient.addColorStop(1, '#102b50');
+
+  if (rare || epic || legendary) {
+    ctx.beginPath();
+    ctx.arc(48, 48, legendary ? 39 : epic ? 38 : 37, 0, Math.PI * 2);
+    ctx.strokeStyle = avatar.color;
+    ctx.lineWidth = legendary ? 1.4 : 1.8;
+    ctx.setLineDash(legendary ? [2, 4] : epic ? [4, 5] : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (legendary) {
+    ctx.beginPath();
+    ctx.arc(48, 48, 33, 0, Math.PI * 2);
+    ctx.strokeStyle = avatar.light;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  polygon(crystal, gradient, avatar.light, 1.8);
+  polygon([[48,8],[48,88],[14,57],[24,25]], 'rgba(255,255,255,.18)');
+  polygon([[48,8],[72,25],[48,49]], 'rgba(255,255,255,.44)');
+  polygon([[48,49],[82,57],[48,88]], 'rgba(6,22,45,.30)');
+  polygon([[48,8],[48,49],[24,25]], null, avatar.light, 0.7);
+  polygon([[48,49],[72,25],[82,57]], null, avatar.light, 0.7);
+  polygon([[48,49],[14,57],[48,88]], null, avatar.light, 0.7);
+
+  ctx.beginPath();
+  ctx.moveTo(34, 24);
+  ctx.lineTo(45, 16);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  if (rare || epic || legendary) {
+    const sparkles = legendary
+      ? [[17,28],[78,22],[79,80],[48,14]]
+      : epic ? [[48,14],[88,56],[14,26],[82,74]] : [[15,28],[80,75]];
+    for (const [x, y] of sparkles) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - 5); ctx.lineTo(x + 2, y - 2); ctx.lineTo(x + 5, y);
+      ctx.lineTo(x + 2, y + 2); ctx.lineTo(x, y + 5); ctx.lineTo(x - 2, y + 2);
+      ctx.lineTo(x - 5, y); ctx.lineTo(x - 2, y - 2); ctx.closePath();
+      ctx.fillStyle = avatar.light;
+      ctx.fill();
+    }
+  }
+  return canvas.toDataURL('image/png');
 }
 function updatePlayerAvatarDisplay() {
   if (!activeScene) return;
