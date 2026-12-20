@@ -1,6 +1,91 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+const CRYSTAL_PALETTE = [0x062d91, 0x075acb, 0x0f96eb, 0x2dc3ff, 0x0a3c9f, 0x50d2ff];
+
+function makeCrystalMesh(height, radius, center, lean = [0, 0], twist = 0) {
+  const [cx, cy, cz] = center;
+  const sides = 5;
+  const levels = [[0, 0.72], [0.13, 1], [0.78, 0.84], [0.9, 0.62]];
+  const vertices = [];
+
+  for (const [zFactor, radiusFactor] of levels) {
+    for (let side = 0; side < sides; side += 1) {
+      const angle = (Math.PI * 2 * side) / sides + twist;
+      const r = radius * radiusFactor;
+      vertices.push([
+        cx + lean[0] * zFactor * height + r * Math.cos(angle),
+        cy + lean[1] * zFactor * height + r * Math.sin(angle),
+        cz + zFactor * height,
+      ]);
+    }
+  }
+  vertices.push([cx + lean[0] * height, cy + lean[1] * height, cz + height]);
+
+  const faces = [];
+  for (let side = 1; side < sides - 1; side += 1) faces.push([0, side + 1, side]);
+  for (let band = 0; band < levels.length - 1; band += 1) {
+    const lower = band * sides;
+    const upper = (band + 1) * sides;
+    for (let side = 0; side < sides; side += 1) {
+      const next = (side + 1) % sides;
+      faces.push([lower + side, lower + next, upper + side]);
+      faces.push([lower + next, upper + next, upper + side]);
+    }
+  }
+  const top = (levels.length - 1) * sides;
+  for (let side = 0; side < sides; side += 1) {
+    faces.push([top + side, top + ((side + 1) % sides), vertices.length - 1]);
+  }
+
+  const positions = [];
+  const colors = [];
+  faces.forEach((face, faceIndex) => {
+    const color = new THREE.Color(CRYSTAL_PALETTE[faceIndex % CRYSTAL_PALETTE.length]);
+    face.forEach((vertexIndex) => {
+      positions.push(...vertices[vertexIndex]);
+      colors.push(color.r, color.g, color.b);
+    });
+  });
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.28,
+    metalness: 0.08,
+    emissive: 0x073b9b,
+    emissiveIntensity: 0.42,
+    flatShading: true,
+  });
+  return new THREE.Mesh(geometry, material);
+}
+
+function createCrystalCluster() {
+  const cluster = new THREE.Group();
+
+  const rockGeometry = new THREE.IcosahedronGeometry(1, 1);
+  rockGeometry.scale(1.7, 1.05, 0.35);
+  rockGeometry.translate(0, 0, 0.35);
+  const rock = new THREE.Mesh(
+    rockGeometry,
+    new THREE.MeshStandardMaterial({
+      color: 0x18365f,
+      roughness: 0.88,
+      metalness: 0.12,
+      flatShading: true,
+    }),
+  );
+  cluster.add(rock);
+
+  cluster.add(makeCrystalMesh(2.7, 0.53, [0, 0, 0.4], [-0.03, 0.02], 0.2));
+  cluster.add(makeCrystalMesh(1.35, 0.35, [-0.78, 0, 0.38], [0.1, 0], 0.5));
+  cluster.add(makeCrystalMesh(1.55, 0.38, [0.75, 0.03, 0.38], [-0.08, 0.01], -0.2));
+  cluster.add(makeCrystalMesh(1.0, 0.27, [0.1, -0.7, 0.38], [0.02, 0.03], 0.7));
+
+  return cluster;
+}
+import * as THREE from 'three';
 const STAGE_TINTS = {
   blue: 0xffffff,
   cyan: 0x9cffff,
@@ -61,40 +146,9 @@ export function createCrystal3D(gameScene) {
   let destroyed = false;
   let modelReady = false;
 
-  const loader = new GLTFLoader();
-  loader.load('/models/blue-fantasy-crystal-ore.glb', (gltf) => {
-    if (destroyed) {
-      gltf.scene.traverse((object) => {
-        if (object.isMesh) {
-          object.geometry.dispose();
-          object.material?.dispose?.();
-        }
-      });
-      return;
-    }
-
-    gltf.scene.traverse((object) => {
-      if (!object.isMesh) return;
-      object.material = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.28,
-        metalness: 0.08,
-        emissive: 0x073b9b,
-        emissiveIntensity: 0.42,
-      });
-      object.castShadow = false;
-      object.receiveShadow = false;
-    });
-    crystalGroup.add(gltf.scene);
-    modelReady = true;
-    setStage(currentStage);
-  }, undefined, (error) => {
-    console.error('Failed to load the 3D crystal model:', error);
-    // Keep the original Phaser crystal visible if WebGL or the GLB asset fails.
-    gameScene.crystalSprite?.setAlpha(1);
-    overlay.remove();
-    renderer.dispose();
-  });
+  crystalGroup.add(createCrystalCluster());
+  modelReady = true;
+  setStage(currentStage);
 
   function setStage(stageKey) {
     currentStage = stageKey;
