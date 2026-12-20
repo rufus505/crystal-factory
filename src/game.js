@@ -1204,6 +1204,17 @@ document.querySelectorAll('.stats-backdrop').forEach((panel) => {
   panelInputObserver.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
 });
 
+const playerButton = document.querySelector('#player-toggle');
+const playerPanel = document.querySelector('#player-panel');
+const playerClose = document.querySelector('#player-close');
+const playerStatsContent = document.querySelector('#player-stats-content');
+const playerBadgesCount = document.querySelector('#player-badges-count');
+const playerBadgesContent = document.querySelector('#player-badges-content');
+const playerSettingsContent = document.querySelector('#player-settings-content');
+const playerDataStatus = document.querySelector('#player-data-status');
+const playerImportFile = document.querySelector('#player-import-file');
+const playerTabs = [...document.querySelectorAll('[data-player-tab]')];
+const playerViews = [...document.querySelectorAll('[data-player-view]')];
 const settingsButton = document.querySelector('#settings-toggle');
 const settingsPanel = document.querySelector('#settings-panel');
 const settingsClose = document.querySelector('#settings-close');
@@ -1605,6 +1616,12 @@ function updateToolbarLabels() {
   const bgmEnabled = localStorage.getItem('crystal-factory-bgm') !== 'off';
   const bgmVolumePercent = Math.round(Math.min(1, Math.max(0, Number(localStorage.getItem('crystal-factory-bgm-volume') ?? 0.35))) * 100);
   settingsButton.textContent = ja ? '設定' : 'Settings';
+  playerButton.textContent = ja ? 'プレイヤー' : 'Player';
+  document.querySelector('#player-title').textContent = ja ? 'プレイヤー' : 'PLAYER';
+  playerTabs.forEach((button) => {
+    const labels = { overview: ja ? '概要' : 'OVERVIEW', statistics: ja ? '統計' : 'STATISTICS', badges: ja ? '実績' : 'BADGES', settings: ja ? '設定' : 'SETTINGS', data: ja ? 'データ管理' : 'DATA' };
+    button.textContent = labels[button.dataset.playerTab];
+  });
   settingsTitle.textContent = ja ? '設定' : 'SETTINGS';
   settingsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   settingsLanguageLabel.textContent = ja ? '言語' : 'Language';
@@ -1653,6 +1670,159 @@ async function renderStatistics() {
   render({ activeScene, getPreferredLanguage, statsContent });
 }
 
+function updatePlayerOverview() {
+  if (!activeScene) return;
+  const data = activeScene.getStatistics();
+  const ja = getPreferredLanguage() === 'ja';
+  const unlockedBadges = activeScene.getBadges().filter((badge) => data.crystalsEarned >= badge.threshold).length
+    + activeScene.purchasedMissionBadges.length + (worldChampionStatus === true ? 1 : 0);
+  document.querySelector('#player-name').textContent = ja ? 'ローカルプレイヤー' : 'LOCAL PLAYER';
+  document.querySelector('#player-rank').textContent = ja ? 'FACTORY EXPLORER' : 'FACTORY EXPLORER';
+  document.querySelector('#player-level').textContent = ja ? 'ローカルセーブ' : 'LOCAL SAVE';
+  document.querySelector('#player-metric-crystals-label').textContent = ja ? '累計獲得クリスタル' : 'LIFETIME CRYSTALS';
+  document.querySelector('#player-metric-crystals').textContent = data.crystalsEarned.toLocaleString();
+  document.querySelector('#player-metric-prestige-label').textContent = ja ? '転生回数' : 'PRESTIGE COUNT';
+  document.querySelector('#player-metric-prestige').textContent = ja ? `${activeScene.prestigeCount} 回` : String(activeScene.prestigeCount);
+  document.querySelector('#player-metric-time-label').textContent = ja ? 'プレイ時間' : 'PLAY TIME';
+  document.querySelector('#player-metric-time').textContent = ja
+    ? `${Math.floor(data.playSeconds / 3600)}時間 ${Math.floor(data.playSeconds % 3600 / 60)}分`
+    : `${Math.floor(data.playSeconds / 3600)}h ${Math.floor(data.playSeconds % 3600 / 60)}m`;
+  document.querySelector('#player-metric-badges-label').textContent = ja ? '獲得バッジ' : 'BADGES UNLOCKED';
+  document.querySelector('#player-metric-badges').textContent = String(unlockedBadges);
+  document.querySelector('#player-quick-title').textContent = ja ? 'クイックアクセス' : 'QUICK ACCESS';
+  document.querySelector('#player-statistics-heading').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
+  document.querySelector('#player-badges-heading').textContent = ja ? 'バッジコレクション' : 'BADGE COLLECTION';
+  document.querySelector('#player-settings-heading').textContent = ja ? 'ゲーム設定' : 'GAME SETTINGS';
+  document.querySelector('#player-data-heading').textContent = ja ? 'データ管理' : 'DATA MANAGEMENT';
+  document.querySelector('#player-data-description').textContent = ja
+    ? 'セーブデータをファイルに保存したり、バックアップから復元できます。'
+    : 'Export your save to a file or restore progress from a backup file.';
+  document.querySelector('#player-export').textContent = ja ? 'セーブデータをエクスポート' : 'EXPORT SAVE DATA';
+  document.querySelector('#player-import').textContent = ja ? 'セーブデータをインポート' : 'IMPORT SAVE DATA';
+  document.querySelector('#player-data-note').textContent = ja
+    ? 'ゲームデータはこのブラウザ内に保存されています。別端末とは自動同期されません。インポートすると現在の進行状況が置き換わります。'
+    : 'Game data is stored in this browser and is not synced across devices. Importing replaces the current progress.';
+}
+
+async function renderPlayerTab(tab) {
+  const ja = getPreferredLanguage() === 'ja';
+  playerTabs.forEach((button) => {
+    const active = button.dataset.playerTab === tab;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  playerViews.forEach((view) => { view.hidden = view.dataset.playerView !== tab; });
+  if (tab === 'overview') updatePlayerOverview();
+  if (tab === 'statistics') {
+    document.querySelector('#player-statistics-heading').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
+    if (activeScene?.sys.isActive()) {
+      statisticsUiPromise ??= import('./statistics-ui.js');
+      const { renderStatistics: render } = await statisticsUiPromise;
+      render({ activeScene, getPreferredLanguage, statsContent: playerStatsContent });
+    }
+  }
+  if (tab === 'badges') {
+    document.querySelector('#player-badges-heading').textContent = ja ? 'バッジコレクション' : 'BADGE COLLECTION';
+    if (activeScene?.sys.isActive()) {
+      badgesUiPromise ??= import('./badges-ui.js');
+      const { renderBadges: render } = await badgesUiPromise;
+      render({
+        activeScene, worldChampionStatus, getPreferredLanguage, MISSION_SHOP_BADGES,
+        badgesCount: playerBadgesCount, badgesContent: playerBadgesContent,
+      });
+    }
+  }
+  if (tab === 'settings') updateToolbarLabels();
+  if (tab === 'data') {
+    playerDataStatus.textContent = activeScene?.saveAvailable
+      ? (ja ? 'セーブデータの状態：利用可能' : 'Save status: available')
+      : (ja ? 'セーブデータの状態：確認が必要' : 'Save status: attention required');
+  }
+}
+
+function openPlayerPanel(tab = 'overview') {
+  updatePlayerOverview();
+  // Reuse the existing settings controls so preferences keep their current behavior.
+  if (!playerSettingsContent.contains(document.querySelector('#settings-language-label'))) {
+    playerSettingsContent.append(document.querySelector('#settings-panel .settings-content'));
+  }
+  playerPanel.hidden = false;
+  playerPanel.setAttribute('aria-hidden', 'false');
+  renderPlayerTab(tab);
+  playerClose.focus();
+}
+
+function hidePlayerPanel() {
+  playerPanel.hidden = true;
+  playerPanel.setAttribute('aria-hidden', 'true');
+}
+
+playerButton.addEventListener('click', () => openPlayerPanel('overview'));
+playerClose.addEventListener('click', hidePlayerPanel);
+playerPanel.addEventListener('click', (event) => {
+  if (event.target === playerPanel) hidePlayerPanel();
+});
+playerTabs.forEach((button) => button.addEventListener('click', () => renderPlayerTab(button.dataset.playerTab)));
+playerPanel.addEventListener('click', (event) => {
+  const quickAction = event.target.closest('[data-player-tab]');
+  if (quickAction && !quickAction.matches('.player-tabs button')) renderPlayerTab(quickAction.dataset.playerTab);
+});
+
+document.querySelector('#player-export').addEventListener('click', () => {
+  if (!activeScene) return;
+  activeScene.saveGameState();
+  const saveData = localStorage.getItem(activeScene.saveKey);
+  if (!saveData) {
+    playerDataStatus.textContent = getPreferredLanguage() === 'ja' ? 'エクスポートできるセーブデータがありません。' : 'No save data is available to export.';
+    return;
+  }
+  const payload = {
+    format: 'crystal-factory-save',
+    exportedAt: new Date().toISOString(),
+    saveData,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `crystal-factory-save-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  playerDataStatus.textContent = getPreferredLanguage() === 'ja' ? 'セーブデータをエクスポートしました。' : 'Save data exported.';
+});
+
+document.querySelector('#player-import').addEventListener('click', () => playerImportFile.click());
+playerImportFile.addEventListener('change', async () => {
+  const file = playerImportFile.files?.[0];
+  if (!file || !activeScene) return;
+  try {
+    if (file.size > 2 * 1024 * 1024) throw new Error('file-too-large');
+    const text = await file.text();
+    let rawSave = text;
+    try {
+      const payload = JSON.parse(text);
+      if (payload?.format === 'crystal-factory-save' && typeof payload.saveData === 'string') rawSave = payload.saveData;
+    } catch { /* Raw save JSON is also supported. */ }
+    const validated = activeScene.parseAndValidateSave(rawSave);
+    if (!validated) throw new Error('invalid-save');
+    const ja = getPreferredLanguage() === 'ja';
+    if (!window.confirm(ja
+      ? 'このファイルのセーブデータを読み込みますか？現在の進行状況は置き換わります。'
+      : 'Import this save file? Your current progress will be replaced.')) return;
+    const current = localStorage.getItem(activeScene.saveKey);
+    if (current) localStorage.setItem(activeScene.backupSaveKey, current);
+    localStorage.setItem(activeScene.saveKey, rawSave);
+    playerDataStatus.textContent = ja ? '読み込みました。ゲームを再読み込みします。' : 'Save imported. Reloading the game.';
+    window.setTimeout(() => window.location.reload(), 500);
+  } catch (error) {
+    playerDataStatus.textContent = getPreferredLanguage() === 'ja'
+      ? '読み込めませんでした。対応したセーブデータか確認してください。'
+      : 'Import failed. Please choose a valid CRYSTAL FACTORY save file.';
+  } finally {
+    playerImportFile.value = '';
+  }
+});
+
 async function activateScene(scene) {
   if (!scene) return;
   activeScene = scene;
@@ -1684,9 +1854,7 @@ const initiallyCreatedScene = game.scene.keys?.GameScene;
 if (initiallyCreatedScene?.sys?.isActive()) activateScene(initiallyCreatedScene);
 
 function openSettings() {
-  updateToolbarLabels();
-  settingsPanel.hidden = false;
-  settingsPanel.setAttribute('aria-hidden', 'false');
+  openPlayerPanel('settings');
 }
 function hideSettings() {
   settingsPanel.hidden = true;
@@ -1725,6 +1893,10 @@ languageButton.addEventListener('click', () => {
   updateToolbarLabels();
   leaderboardClient?.refreshLanguage();
   if (!statsPanel.hidden) renderStatistics();
+  if (!playerPanel.hidden) {
+    const activeTab = playerTabs.find((button) => button.classList.contains('is-active'))?.dataset.playerTab || 'overview';
+    renderPlayerTab(activeTab);
+  }
   if (!dailyMissionsPanel.hidden) renderDailyMissions();
 });
 
@@ -1772,6 +1944,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !playerPanel.hidden) hidePlayerPanel();
   if (event.key === 'Escape' && !settingsPanel.hidden) hideSettings();
   if (event.key === 'Escape' && !statsPanel.hidden) hideStatistics();
   if (event.key === 'Escape' && !badgesPanel.hidden) hideBadges();
