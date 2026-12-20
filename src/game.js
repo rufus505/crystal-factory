@@ -78,6 +78,8 @@ class GameScene extends Phaser.Scene {
     this.dailyMissions = null;
     this.missionPoints = 0;
     this.purchasedMissionBadges = [];
+    this.ownedAvatarIds = ['crystal-blue'];
+    this.avatarId = 'crystal-blue';
     this.activeBoosts = {};
     this.language = localStorage.getItem('crystal-factory-language') || 'ja';
     this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
@@ -123,6 +125,8 @@ class GameScene extends Phaser.Scene {
     this.dailyMissions = null;
     this.missionPoints = 0;
     this.purchasedMissionBadges = [];
+    this.ownedAvatarIds = ['crystal-blue'];
+    this.avatarId = 'crystal-blue';
     this.activeBoosts = {};
     this.unlockedBadges = new Set();
   }
@@ -505,6 +509,7 @@ class GameScene extends Phaser.Scene {
       ...(save.version >= 7 ? { dailyMissions: save.dailyMissions } : {}),
       ...(save.version >= 8 ? { missionPoints: save.missionPoints, purchasedMissionBadges: save.purchasedMissionBadges, activeBoosts: save.activeBoosts } : {}),
       ...(save.version >= 9 ? { prestigeCount: save.prestigeCount, prestigePoints: save.prestigePoints, prestigeUpgrades: save.prestigeUpgrades } : {}),
+      ...(save.version >= 10 ? { ownedAvatarIds: save.ownedAvatarIds, avatarId: save.avatarId } : {}),
     });
     let hash = 0x811c9dc5;
     for (let index = 0; index < payload.length; index += 1) {
@@ -516,7 +521,7 @@ class GameScene extends Phaser.Scene {
 
   parseAndValidateSave(rawSave) {
     const save = JSON.parse(rawSave);
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(save?.version)) return null;
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(save?.version)) return null;
 
     const fields = {
       crystals: Number(save.crystals ?? 0),
@@ -565,6 +570,14 @@ class GameScene extends Phaser.Scene {
           new Set(save.prestigeUpgrades).size !== save.prestigeUpgrades.length) return null;
     }
 
+    if (save.version >= 10) {
+      const validAvatarIds = MISSION_SHOP_ITEMS.filter((item) => item.type === 'avatar').map((item) => item.avatarId);
+      if (!Array.isArray(save.ownedAvatarIds) || !save.ownedAvatarIds.includes('crystal-blue') ||
+          save.ownedAvatarIds.some((id) => !validAvatarIds.includes(id)) ||
+          new Set(save.ownedAvatarIds).size !== save.ownedAvatarIds.length ||
+          typeof save.avatarId !== 'string' || !save.ownedAvatarIds.includes(save.avatarId)) return null;
+    }
+
     if (save.version >= 6) {
       if (!Number.isSafeInteger(save.revision) || save.revision < 1 ||
           typeof save.checksum !== 'string' ||
@@ -589,6 +602,8 @@ class GameScene extends Phaser.Scene {
     this.dailyMissions = isValidDailyMissionState(save.dailyMissions) ? save.dailyMissions : null;
     this.missionPoints = save.version >= 8 ? save.missionPoints : 0;
     this.purchasedMissionBadges = save.version >= 8 ? [...save.purchasedMissionBadges] : [];
+    this.ownedAvatarIds = save.version >= 10 ? [...save.ownedAvatarIds] : ['crystal-blue'];
+    this.avatarId = save.version >= 10 ? save.avatarId : 'crystal-blue';
     this.activeBoosts = save.version >= 8 ? { ...save.activeBoosts } : {};
     this.prestigeCount = save.version >= 9 ? save.prestigeCount : 0;
     this.prestigePoints = save.version >= 9 ? save.prestigePoints : 0;
@@ -638,7 +653,7 @@ class GameScene extends Phaser.Scene {
         : this.getBaseProductionPerSecond();
       const previousRaw = window.localStorage.getItem(this.saveKey);
       const save = {
-        version: 9,
+        version: 10,
         revision: (this.saveRevision || 0) + 1,
         crystals: this.crystals,
         autoMiners: this.autoMiners,
@@ -651,6 +666,8 @@ class GameScene extends Phaser.Scene {
         dailyMissions: this.dailyMissions || createDailyMissionState(),
         missionPoints: this.missionPoints,
         purchasedMissionBadges: this.purchasedMissionBadges,
+        ownedAvatarIds: this.ownedAvatarIds,
+        avatarId: this.avatarId,
         activeBoosts: this.activeBoosts,
         prestigeCount: this.prestigeCount,
         prestigePoints: this.prestigePoints,
@@ -877,8 +894,14 @@ class GameScene extends Phaser.Scene {
     const item = MISSION_SHOP_ITEMS.find((entry) => entry.id === itemId);
     if (!item || this.missionPoints < item.cost) return false;
     if (item.type === 'badge' && this.purchasedMissionBadges.includes(item.id)) return false;
+    if (item.type === 'avatar' && this.ownedAvatarIds.includes(item.avatarId)) return false;
     this.missionPoints -= item.cost;
-    if (item.type === 'badge') {
+    if (item.type === 'avatar') {
+      this.ownedAvatarIds.push(item.avatarId);
+      this.avatarId = item.avatarId;
+      this.playSound('reward');
+      updatePlayerAvatar();
+    } else if (item.type === 'badge') {
       this.purchasedMissionBadges.push(item.id);
       this.playSound('reward');
       if (typeof renderBadges === 'function' && badgesPanel && !badgesPanel.hidden) renderBadges();
@@ -890,6 +913,7 @@ class GameScene extends Phaser.Scene {
     }
     this.saveGameState();
     if (typeof renderMissionShop === 'function') renderMissionShop();
+    if (typeof renderAvatarCollection === 'function') renderAvatarCollection();
     this.updateShopUI();
     return true;
   }
@@ -1213,6 +1237,8 @@ const playerBadgesContent = document.querySelector('#player-badges-content');
 const playerSettingsContent = document.querySelector('#player-settings-content');
 const playerDataStatus = document.querySelector('#player-data-status');
 const playerImportFile = document.querySelector('#player-import-file');
+const playerAvatarElement = document.querySelector('#player-avatar');
+const playerAvatarCollection = document.querySelector('#player-avatar-collection');
 const playerTabs = [...document.querySelectorAll('[data-player-tab]')];
 const playerViews = [...document.querySelectorAll('[data-player-view]')];
 const settingsButton = document.querySelector('#settings-toggle');
@@ -1364,12 +1390,21 @@ function renderMissionShop() {
     : (ja ? '有効なブーストはありません' : 'NO ACTIVE BOOSTS');
   missionShopContent.replaceChildren();
   for (const item of MISSION_SHOP_ITEMS) {
-    const owned = item.type === 'badge' && activeScene.purchasedMissionBadges.includes(item.id);
+    const owned = item.type === 'badge' ? activeScene.purchasedMissionBadges.includes(item.id)
+      : item.type === 'avatar' ? activeScene.ownedAvatarIds.includes(item.avatarId) : false;
     const card = document.createElement('article');
     card.className = 'mission-shop-item';
     const info = document.createElement('div');
     const title = document.createElement('strong');
-    title.textContent = item.icon + ' ' + (ja ? item.nameJa : item.nameEn);
+    title.textContent = (item.icon ? item.icon + ' ' : '') + (ja ? item.nameJa : item.nameEn);
+    if (item.type === 'avatar') {
+      const crystal = document.createElement('span');
+      crystal.className = `shop-crystal-avatar ${item.avatarId}`;
+      crystal.setAttribute('aria-hidden', 'true');
+      title.prepend(crystal);
+      const rarityNames = ja ? { common: 'コモン', rare: 'レア', epic: 'エピック', legendary: 'レジェンダリー' } : { common: 'COMMON', rare: 'RARE', epic: 'EPIC', legendary: 'LEGENDARY' };
+      description.textContent = `${rarityNames[item.rarity]} · ${ja ? item.descJa : item.descEn}`;
+    }
     const description = document.createElement('p');
     description.textContent = ja ? item.descJa : item.descEn;
     info.append(title, description);
@@ -1377,7 +1412,7 @@ function renderMissionShop() {
     buy.type = 'button';
     buy.dataset.shopItemId = item.id;
     buy.disabled = owned || activeScene.missionPoints < item.cost;
-    buy.textContent = owned ? (ja ? '交換済み' : 'OWNED') : item.cost + (ja ? ' ptで交換' : ' PTS · EXCHANGE');
+    buy.textContent = owned ? (item.type === 'avatar' ? (ja ? '所持済み' : 'OWNED') : (ja ? '交換済み' : 'OWNED')) : item.cost + (ja ? ' ptで交換' : ' PTS · EXCHANGE');
     card.append(info, buy);
     missionShopContent.append(card);
   }
@@ -1644,7 +1679,7 @@ function updateToolbarLabels() {
   prestigeClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   missionShopClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   document.querySelector('#mission-shop-title').textContent = ja ? 'ミッションショップ' : 'MISSION SHOP';
-  document.querySelector('#mission-shop-note').textContent = ja ? 'ミッションポイントで限定バッジや一時ブーストを交換できます。' : 'Exchange mission points for exclusive badges and temporary boosts.';
+  document.querySelector('#mission-shop-note').textContent = ja ? 'ミッションポイントで限定バッジ・一時ブースト・プロフィールアイコンを交換できます。' : 'Exchange mission points for exclusive badges, temporary boosts, and crystal avatars.';
   if (!missionShopPanel.hidden) renderMissionShop();
   if (!prestigePanel.hidden) renderPrestigePanel();
   dailyMissionsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
@@ -1670,12 +1705,51 @@ async function renderStatistics() {
   render({ activeScene, getPreferredLanguage, statsContent });
 }
 
+const AVATAR_CLASSES = new Set(['crystal-blue','crystal-cyan','crystal-green','crystal-violet','crystal-rose','crystal-amber','crystal-magenta','crystal-ice','crystal-shadow','crystal-solar','crystal-cosmic','crystal-abyss']);
+function updatePlayerAvatar() {
+  if (!activeScene || !playerAvatarElement) return;
+  const avatarId = AVATAR_CLASSES.has(activeScene.avatarId) ? activeScene.avatarId : 'crystal-blue';
+  playerAvatarElement.className = `player-avatar crystal-avatar ${avatarId}`;
+  const item = MISSION_SHOP_ITEMS.find((entry) => entry.type === 'avatar' && entry.avatarId === avatarId);
+  const ja = getPreferredLanguage() === 'ja';
+  playerAvatarElement.setAttribute('aria-label', item ? (ja ? item.nameJa : item.nameEn) : 'Azure Crystal');
+}
+function renderAvatarCollection() {
+  if (!activeScene || !playerAvatarCollection) return;
+  const ja = getPreferredLanguage() === 'ja';
+  playerAvatarCollection.replaceChildren();
+  for (const item of MISSION_SHOP_ITEMS.filter((entry) => entry.type === 'avatar' && activeScene.ownedAvatarIds.includes(entry.avatarId))) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `player-avatar-choice crystal-avatar ${item.avatarId}${activeScene.avatarId === item.avatarId ? ' is-equipped' : ''}`;
+    button.dataset.avatarId = item.avatarId;
+    button.setAttribute('aria-label', ja ? item.nameJa : item.nameEn);
+    button.setAttribute('aria-pressed', String(activeScene.avatarId === item.avatarId));
+    if (activeScene.avatarId === item.avatarId) button.title = ja ? '装備中' : 'Equipped';
+    playerAvatarCollection.append(button);
+  }
+}
+playerAvatarCollection?.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-avatar-id]');
+  if (!button || !activeScene?.ownedAvatarIds.includes(button.dataset.avatarId)) return;
+  activeScene.avatarId = button.dataset.avatarId;
+  activeScene.saveGameState();
+  updatePlayerAvatar();
+  renderAvatarCollection();
+  activeScene.playSound('upgrade');
+});
+
 function updatePlayerOverview() {
   if (!activeScene) return;
+  updatePlayerAvatar();
+  renderAvatarCollection();
   const data = activeScene.getStatistics();
   const ja = getPreferredLanguage() === 'ja';
   const unlockedBadges = activeScene.getBadges().filter((badge) => data.crystalsEarned >= badge.threshold).length
     + activeScene.purchasedMissionBadges.length + (worldChampionStatus === true ? 1 : 0);
+  document.querySelector('#player-avatar-heading').textContent = ja ? 'プロフィールアイコン' : 'PROFILE AVATAR';
+  document.querySelector('#player-avatar-owned-count').textContent = ja ? `${activeScene.ownedAvatarIds.length} / 12 所持` : `${activeScene.ownedAvatarIds.length} / 12 OWNED`;
+  document.querySelector('#player-avatar-shop-hint').textContent = ja ? '新しいクリスタルはミッションショップで交換できます。購入したアイコンは何度でも無料で変更できます。' : 'Unlock more crystals in the Mission Shop. Owned avatars can be equipped for free at any time.';
   document.querySelector('#player-name').textContent = ja ? 'ローカルプレイヤー' : 'LOCAL PLAYER';
   document.querySelector('#player-rank').textContent = ja ? 'FACTORY EXPLORER' : 'FACTORY EXPLORER';
   document.querySelector('#player-level').textContent = ja ? 'ローカルセーブ' : 'LOCAL SAVE';

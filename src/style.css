@@ -658,3 +658,43 @@ footer span { padding: 0 8px; color: #3b82b8; }
   .player-view .badges-content { grid-template-columns:1fr; }
   .player-tabs button { padding:9px 10px; }
 }
+
+/* Crystal profile avatars and collection */
+.crystal-avatar,.shop-crystal-avatar {
+  --crystal-a:#a7eaff; --crystal-b:#2589d0; --crystal-c:#082c58;
+  position:relative; display:inline-block; overflow:hidden;
+  background:linear-gradient(132deg,var(--crystal-a) 0 13%,var(--crystal-b) 35% 63%,var(--crystal-c) 100%);
+  clip-path:polygon(50% 0,82% 17%,100% 62%,68% 100%,28% 92%,0 48%,17% 16%);
+  filter:drop-shadow(0 0 8px color-mix(in srgb,var(--crystal-b),transparent 35%));
+}
+.crystal-avatar::before,.shop-crystal-avatar::before {
+  content:""; position:absolute; inset:12% 18% 10% 25%;
+  background:linear-gradient(145deg,rgba(255,255,255,.85),transparent 42% 58%,rgba(0,0,0,.3));
+  clip-path:polygon(48% 0,100% 72%,48% 100%,0 66%);
+}
+.crystal-avatar::after,.shop-crystal-avatar::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(72deg,transparent 0 48%,rgba(255,255,255,.25) 49% 52%,transparent 53%);
+}
+.crystal-cyan {--crystal-a:#d2ffff;--crystal-b:#38c6d8;--crystal-c:#07516b}
+.crystal-green {--crystal-a:#d5ffbd;--crystal-b:#54b878;--crystal-c:#12442d}
+.crystal-violet {--crystal-a:#f0d5ff;--crystal-b:#9361dc;--crystal-c:#392064}
+.crystal-rose {--crystal-a:#ffd5e2;--crystal-b:#df557f;--crystal-c:#681d43}
+.crystal-amber {--crystal-a:#fff0b8;--crystal-b:#d69a35;--crystal-c:#633b13}
+.crystal-magenta {--crystal-a:#ffd6ff;--crystal-b:#d34fc2;--crystal-c:#5c1b71}
+.crystal-ice {--crystal-a:#ffffff;--crystal-b:#8acdf4;--crystal-c:#28517d}
+.crystal-shadow {--crystal-a:#c9d2ef;--crystal-b:#515b89;--crystal-c:#171b38}
+.crystal-solar {--crystal-a:#fff9c4;--crystal-b:#e5b83e;--crystal-c:#805018}
+.crystal-cosmic {--crystal-a:#e2d5ff;--crystal-b:#6b78d8;--crystal-c:#29265f}
+.crystal-abyss {--crystal-a:#a6eaff;--crystal-b:#235a8d;--crystal-c:#080d25}
+.player-avatar.crystal-avatar {width:52px;height:52px;flex:0 0 52px;border:0;border-radius:0;box-shadow:none}
+.player-avatar-section {margin:0 0 16px;padding:13px;border:1px solid #263f5b;border-radius:7px;background:#101d30}
+.player-avatar-collection {display:flex;flex-wrap:wrap;gap:9px}
+.player-avatar-choice {width:48px;height:48px;padding:0;border:2px solid #34516c;border-radius:9px;background:#142237;cursor:pointer;transition:border-color .15s,transform .15s}
+.player-avatar-choice::before,.player-avatar-choice::after {pointer-events:none}
+.player-avatar-choice.is-equipped {border-color:#8ee0ff;box-shadow:0 0 0 2px rgba(91,190,235,.2),0 0 16px rgba(91,190,235,.2)}
+.player-avatar-choice:hover {transform:translateY(-2px);border-color:#75c9ed}
+.player-avatar-choice:focus-visible {outline:2px solid #b8edff;outline-offset:3px}
+.shop-crystal-avatar {width:22px;height:25px;vertical-align:middle;margin-right:8px}
+.mission-shop-item:has(.shop-crystal-avatar) {border-left-width:3px}
+.mission-shop-item:has(.shop-crystal-avatar) button:disabled {opacity:.65}
