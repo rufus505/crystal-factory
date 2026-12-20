@@ -1449,7 +1449,7 @@ function createAvatarDataUri(avatar) {
     <circle cx="48" cy="48" r="45" fill="url(#glow)"/>
     ${decoration}
   </svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
 }
 function updatePlayerAvatarDisplay() {
   if (!activeScene) return;
