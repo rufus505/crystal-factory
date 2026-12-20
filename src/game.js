@@ -1,5 +1,10 @@
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
 import { createCrystal3D } from './game/systems/crystal-3d.js';
+import {
+  calculatePurchaseCosts, purchaseBalance, calculateProductionPerSecond,
+  calculateOfflineReward, canUnlockSkill, createPrestigeResetState,
+  recoverSave, migrateSaveData, getCrystalStage, getUnlockedBadgeIds,
+} from './game/systems/game-rules.js';
 import { createGameConfig } from './game/config/game-config.js';
 import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS } from './game/config/game-data.js';
 import {
@@ -569,7 +574,7 @@ class GameScene extends Phaser.Scene {
     const autoMiners = Math.floor(fields.autoMiners + fields.legacyCrystalDrills * 5);
     if (!Number.isSafeInteger(autoMiners) || autoMiners > 1e6) return null;
 
-    return { ...save, fields, stats, autoMiners };
+    return { ...migrateSaveData(save), fields, stats, autoMiners };
   }
 
   applySave(save) {
@@ -599,7 +604,7 @@ class GameScene extends Phaser.Scene {
       // Never let a stale or edited save claim a production rate above the owned facilities.
       this.offlineProductionPerSecond = Math.min(savedProduction, currentProduction);
       this.pendingOfflineSavedAt = savedAt;
-      this.offlineReward = Math.floor(this.offlineElapsedSeconds * this.offlineProductionPerSecond);
+      this.offlineReward = calculateOfflineReward(this.offlineElapsedSeconds, this.offlineProductionPerSecond);
       this.isOfflineRewardPending = this.offlineElapsedSeconds > 0;
     }
   }
@@ -609,21 +614,12 @@ class GameScene extends Phaser.Scene {
       const primaryRaw = window.localStorage.getItem(this.saveKey);
       const backupRaw = window.localStorage.getItem(this.backupSaveKey);
       this.hasStoredSave = Boolean(primaryRaw || backupRaw);
-      let save = null;
+      const recovery = recoverSave(primaryRaw, backupRaw, (raw) => this.parseAndValidateSave(raw));
+      const save = recovery.save;
+      this.saveRecovered = recovery.recovered;
+      this.saveAvailable = recovery.available;
 
-      if (primaryRaw) {
-        try { save = this.parseAndValidateSave(primaryRaw); } catch (error) { /* Try backup. */ }
-      }
-
-      if (!save && backupRaw) {
-        try { save = this.parseAndValidateSave(backupRaw); } catch (error) { /* No usable backup. */ }
-        if (save) this.saveRecovered = true;
-      }
-
-      if (!save) {
-        if (primaryRaw || backupRaw) this.saveAvailable = false;
-        return;
-      }
+      if (!save) return;
 
       this.applySave(save);
       this.hasContinueData = true;
@@ -805,14 +801,7 @@ class GameScene extends Phaser.Scene {
   getCosts() {
     // Keep early purchases accessible while gradually increasing long-term costs.
     // The cap prevents exponential growth from overflowing at very high levels.
-    const safeCost = (base, growth, level) =>
-      Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, Math.floor(base * Math.pow(growth, level))));
-
-    return {
-      autoMiner: safeCost(12, 1.38, this.autoMiners),
-      pickaxe: safeCost(20, 1.75, this.pickaxeLevel),
-      minerUpgrade: safeCost(40, 1.65, this.minerUpgradeLevel),
-    };
+    return calculatePurchaseCosts(this);
   }
 
   getPrestigeRequirement() {
@@ -834,14 +823,12 @@ class GameScene extends Phaser.Scene {
   }
 
   getBaseProductionPerSecond() {
-    return Math.floor(this.autoMiners * (1 + this.minerUpgradeLevel) * this.getPrestigeMultipliers().production);
+    return calculateProductionPerSecond({ autoMiners: this.autoMiners, minerUpgradeLevel: this.minerUpgradeLevel, prestigeMultiplier: this.getPrestigeMultipliers().production });
   }
 
   buyPrestigeUpgrade(upgradeId) {
     const upgrade = PRESTIGE_UPGRADE_DEFINITIONS.find((item) => item.id === upgradeId);
-    if (!upgrade || this.prestigeUpgrades.includes(upgradeId) ||
-        !upgrade.requires.every((id) => this.prestigeUpgrades.includes(id)) ||
-        this.prestigePoints < upgrade.cost) return false;
+    if (!canUnlockSkill(upgrade, this.prestigeUpgrades, this.prestigePoints)) return false;
     this.prestigePoints -= upgrade.cost;
     this.prestigeUpgrades.push(upgradeId);
     this.playSound('upgrade');
@@ -860,18 +847,7 @@ class GameScene extends Phaser.Scene {
     this.prestigeCount += 1;
     this.prestigePoints = Math.min(1e9, this.prestigePoints + 1);
 
-    this.autoMiners = 0;
-    this.pickaxeLevel = 0;
-    this.minerUpgradeLevel = 0;
-    this.missionPoints = 0;
-    this.activeBoosts = {};
-    this.dailyMissions = createDailyMissionState();
-
-    this.offlineElapsedSeconds = 0;
-    this.offlineReward = 0;
-    this.offlineProductionPerSecond = 0;
-    this.pendingOfflineSavedAt = null;
-    this.isOfflineRewardPending = false;
+    Object.assign(this, createPrestigeResetState(this, this.prestigeCount, this.prestigePoints, createDailyMissionState()));
 
     this.playSound('reward');
     this.updateResourceDisplay();
@@ -890,7 +866,7 @@ class GameScene extends Phaser.Scene {
   }
 
   getProductionPerSecond() {
-    return Math.floor(this.getBaseProductionPerSecond() * this.getActiveBoostMultiplier('production'));
+    return calculateProductionPerSecond({ autoMiners: this.autoMiners, minerUpgradeLevel: this.minerUpgradeLevel, prestigeMultiplier: this.getPrestigeMultipliers().production, boostMultiplier: this.getActiveBoostMultiplier('production') });
   }
 
   getBoostRemaining(type) {
@@ -947,9 +923,11 @@ class GameScene extends Phaser.Scene {
   purchase(type) {
     const costs = this.getCosts();
     const cost = costs[type];
-    if (cost === undefined || this.crystals < cost) return;
+    if (cost === undefined) return;
+    const remaining = purchaseBalance(this.crystals, cost);
+    if (remaining === null) return;
 
-    this.crystals -= cost;
+    this.crystals = remaining;
     if (type === 'autoMiner') { this.autoMiners += 1; this.stats.facilitiesBought += 1; this.recordDailyProgress('facilitiesBought', 1, false); }
     if (type === 'pickaxe') { this.pickaxeLevel += 1; this.stats.upgradesBought += 1; this.recordDailyProgress('upgradesBought', 1, false); }
     if (type === 'minerUpgrade') { this.minerUpgradeLevel += 1; this.stats.upgradesBought += 1; this.recordDailyProgress('upgradesBought', 1, false); }
@@ -999,7 +977,7 @@ class GameScene extends Phaser.Scene {
     if (!this.unlockedBadges) this.unlockedBadges = new Set();
     const ja = this.language === 'ja';
     for (const badge of this.getBadges()) {
-      if (this.stats.crystalsEarned < badge.threshold || this.unlockedBadges.has(badge.id)) continue;
+      if (!getUnlockedBadgeIds(this.stats.crystalsEarned, this.getBadges()).includes(badge.id) || this.unlockedBadges.has(badge.id)) continue;
       this.unlockedBadges.add(badge.id);
       this.playSound('reward');
       const notice = this.add.text(this.scale.width / 2, 188,
@@ -1028,11 +1006,7 @@ class GameScene extends Phaser.Scene {
 
   getCrystalStageInfo() {
     const stages = this.getCrystalStages();
-    let current = stages[0];
-    for (const stage of stages) {
-      if (this.stats.crystalsEarned >= stage.threshold) current = stage;
-    }
-    return current;
+    return getCrystalStage(this.stats.crystalsEarned, stages);
   }
 
   getCrystalTextureKey() {
