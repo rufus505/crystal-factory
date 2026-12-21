@@ -1363,17 +1363,17 @@ function renderTutorial() {
   const ja = getPreferredLanguage() === 'ja';
   const step = TUTORIAL_STEPS[tutorialStep];
   const positions = {
-    crystal: [50, 35],
-    autoMiner: [32.5, 59],
-    pickaxe: [67.5, 59],
-    minerUpgrade: [50, 72],
+    crystal: [0.5, 0.469],
+    autoMiner: [0.325, 0.702],
+    pickaxe: [0.675, 0.702],
+    minerUpgrade: [0.5, 0.842],
   };
-  const [left, top] = positions[step.target];
-  tutorialArrow.style.left = `${left}%`;
-  tutorialArrow.style.top = `${top}%`;
-  tutorialArrow.style.transform = step.target === 'crystal'
-    ? 'translate(-50%,-50%) rotate(90deg)'
-    : 'translate(-50%,-50%) rotate(90deg)';
+  const gameRoot = document.querySelector('#game-root');
+  const bounds = gameRoot.getBoundingClientRect();
+  const [xRatio, yRatio] = positions[step.target];
+  tutorialArrow.style.left = `${bounds.left + bounds.width * xRatio}px`;
+  tutorialArrow.style.top = `${bounds.top + bounds.height * yRatio - 48}px`;
+  tutorialArrow.style.transform = 'translate(-50%,-50%) rotate(90deg)';
   tutorialStepLabel.textContent = ja ? `チュートリアル · ${tutorialStep + 1} / ${TUTORIAL_STEPS.length}` : `TUTORIAL · ${tutorialStep + 1} / ${TUTORIAL_STEPS.length}`;
   tutorialTitle.textContent = ja ? step.titleJa : step.titleEn;
   tutorialDescription.textContent = ja ? step.descJa : step.descEn;
@@ -2101,6 +2101,7 @@ playerImportFile.addEventListener('change', async () => {
 async function activateScene(scene) {
   if (!scene) return;
   activeScene = scene;
+  updatePrestigeAvailability();
   syncGameplayInputWithPanels();
   if (pendingAutoStart) {
     pendingAutoStart = false;
