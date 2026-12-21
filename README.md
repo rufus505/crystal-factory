@@ -20,7 +20,7 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Automated production** — Purchase Auto Miners and upgrade them to generate crystals over time.
 - **Facilities and upgrades** — Expand production and improve the amount gained from each click.
 - **Save system** — Automatically save and restore progress using browser local storage, with structural validation, a lightweight corruption checksum, and a previous-save backup.
-- **Offline rewards** — Receive production accumulated while away, based on the saved production rate. Offline rewards are capped at 24 hours and must be collected.
+- **Offline rewards** — Receive production accumulated while away, based on the saved production rate. Offline rewards are capped at 12 hours and must be collected.
 - **3D crystal model** — A faceted blue fantasy crystal cluster rendered with Three.js, featuring smooth continuous rotation, mining feedback, and stage-based color evolution. The original Phaser crystal remains as a fallback when WebGL is unavailable.
 - **Sound and visual effects** — Optional synthesized sound effects, an original crystal-like ambient BGM, crystal animation, and mining particles.
 - **Statistics** — Review mining, production, purchase, upgrade, and play-time statistics.
@@ -29,7 +29,9 @@ Collect crystals, automate production, upgrade your equipment, and watch your cr
 - **Achievement badges** — Unlock five collectible badges by reaching lifetime crystal milestones; locked badges appear as dark silhouettes.
 - **World Champion badge** — A live, exclusive badge for the current global #1 player. It is removed automatically when another player takes first place.
 - **Online leaderboard** — Join with a guest profile, submit lifetime crystals earned, and compare your position with other players.
-- **Prestige system** — Reset selected factory progress in exchange for permanent progression, while carrying over remaining crystals.
+- **Prestige system** — The prestige menu unlocks after earning 50,000 lifetime crystals. Reset selected factory progress in exchange for permanent progression, while carrying over remaining crystals.
+- **Guided tutorial** — A first-play walkthrough uses visual arrows to guide players through the core actions.
+- **Permanent skill tree UI** — A hybrid branching tree with selectable skills and a separate details panel.
 - **Permanent skill tree** — Spend prestige points on lasting bonuses to manual mining and automated production.
 - **Collectible crystal avatars** — Purchase preset crystal icons from the Mission Shop with mission points, then equip or switch between owned icons at any time. No custom image uploads are required.
 
@@ -59,7 +61,7 @@ Each Auto Miner produces 1 crystal per second. Each Auto Miner Upgrade adds 1 cr
 
 ## Prestige and Permanent Skills
 
-Prestige becomes available after reaching the required crystal balance. Each prestige resets selected factory upgrades and facilities, grants one prestige point, and preserves permanent prestige upgrades, lifetime statistics, badges, and any crystals remaining after the requirement is deducted. The remaining crystal balance carries over instead of being cleared.
+The prestige menu unlocks after earning 50,000 lifetime crystals. Once unlocked, prestige becomes available when the required crystal balance is reached. Each prestige resets selected factory upgrades and facilities, grants one prestige point, and preserves permanent prestige upgrades, lifetime statistics, badges, and any crystals remaining after the requirement is deducted. The remaining crystal balance carries over instead of being cleared.
 
 | Prestige | Required crystals |
 | ---: | ---: |
@@ -183,7 +185,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **自動生産** — 自動採掘機による資源生産。強化によって生産力を高められます。
 - **施設・アップグレード** — 生産施設の購入や採掘能力の強化
 - **自動セーブ** — ブラウザのLocal Storageに進行状況を保存。データ検証・破損検知用チェックサム・直前のバックアップを備え、破損時はバックアップからの復元を試みます。
-- **オフライン報酬** — 最後に保存された生産量をもとに、最大24時間分の報酬を計算
+- **オフライン報酬** — 最後に保存された生産量をもとに、最大12時間分の報酬を計算
 - **サウンド・アニメーション** — 幻想的なアンビエントBGM、効果音の切り替え、結晶のアニメーション、採掘エフェクト
 - **統計画面** — 採掘回数、獲得数、購入数、プレイ時間などを確認
 - **日本語・英語対応** — 表示言語を切り替え、設定を保存
@@ -192,7 +194,8 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 - **バッジコレクション** — 累計獲得数に応じて5種類のバッジを獲得。未獲得バッジは黒いシルエットで表示。
 - **世界王者バッジ** — 世界ランキング1位のプレイヤーだけに付与され、順位が変わると自動的に解除。
 - **オンラインランキング** — ゲストプロフィールで参加し、累計獲得クリスタル数と自分の順位を確認。
-- **転生システム** — 一部の工場進行をリセットして永続的な成長要素を獲得。必要数を差し引いた残りのクリスタルは引き継ぎます。
+- **転生システム** — 累計50,000クリスタル獲得後に転生メニューが解放。一部の工場進行をリセットして永続的な成長要素を獲得し、必要数を差し引いた残りのクリスタルは引き継ぎます。
+- **ガイド付きチュートリアル** — 初回プレイ時に矢印で基本操作を順番に案内します。
 - **永続強化スキルツリー** — 転生ポイントを使い、手動採掘や自動生産を恒久的に強化。
 - **クリスタルアイコン** — ミッションポイントを使ってミッションショップで用意されたクリスタルアイコンを購入できます。購入済みのアイコンはショップからいつでも装備・変更できます。
 
@@ -222,7 +225,7 @@ Phaser 3・JavaScript・Viteで制作した、ピクセルアートのクリッ�
 
 ## 転生と永続強化
 
-必要なクリスタル数に到達すると転生できます。転生すると施設や一部の強化はリセットされますが、転生ポイントを1ポイント獲得し、永続強化・累計統計・バッジなどは保持されます。必要数を差し引いた余りのクリスタルも次の周回へ引き継がれます。
+累計獲得クリスタル数が50,000個に達すると転生メニューが解放されます。メニュー解放後、必要なクリスタル数に到達すると転生できます。転生すると施設や一部の強化はリセットされますが、転生ポイントを1ポイント獲得し、永続強化・累計統計・バッジなどは保持されます。必要数を差し引いた余りのクリスタルも次の周回へ引き継がれます。
 
 | 転生回数 | 必要クリスタル数 |
 | ---: | ---: |
