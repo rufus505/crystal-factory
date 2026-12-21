@@ -760,3 +760,33 @@ footer span { padding: 0 8px; color: #3b82b8; }
 .prestige-detail-buy { width:100%; margin-top:18px; padding:11px 12px; border:1px solid #438db9; border-radius:6px; background:linear-gradient(110deg,#174b77,#176b9c); color:#e8f6ff; font-weight:700; cursor:pointer; }
 .prestige-detail-buy:disabled { opacity:.48; cursor:not-allowed; background:#152b43; }
 @media(max-width:620px) { .prestige-layout { grid-template-columns:minmax(0,1fr); gap:14px; } .prestige-nav { grid-template-rows:repeat(3,minmax(68px,auto)); gap:8px; } .prestige-node { min-height:68px; } .prestige-detail { min-height:190px; padding:17px; } }
+
+
+/* Keep the prestige connectors inside the skill-tree column. */
+.prestige-nav { position:relative; overflow:visible; }
+.prestige-node[data-skill="singularity"]::before {
+  content:"";
+  position:absolute;
+  display:block;
+  width:84%;
+  height:1px;
+  left:8%;
+  top:-14px;
+  background:linear-gradient(90deg,rgba(75,157,203,.12),#4b9dcb 18%,#4b9dcb 82%,rgba(75,157,203,.12));
+  pointer-events:none;
+}
+.prestige-node[data-skill="resonance"]::after,
+.prestige-node[data-skill="precision"]::after,
+.prestige-node[data-skill="automation"]::after {
+  width:1px;
+  height:14px;
+  bottom:-15px;
+  background:#4b9dcb;
+  pointer-events:none;
+}
+@media(max-width:620px) {
+  .prestige-node[data-skill="singularity"]::before { display:none; }
+  .prestige-node[data-skill="resonance"]::after,
+  .prestige-node[data-skill="precision"]::after,
+  .prestige-node[data-skill="automation"]::after { display:none; }
+}
