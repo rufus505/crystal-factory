@@ -33,11 +33,12 @@ test('automatic production includes facility level, permanent skills and tempora
   assert.equal(calculateProductionPerSecond({ autoMiners: 3, minerUpgradeLevel: 2, prestigeMultiplier: 1.35, boostMultiplier: 2 }), 24);
 });
 
-test('offline reward is floored, non-negative and capped at 24 hours', () => {
+test('offline reward is floored, non-negative and capped at 12 hours', () => {
   assert.equal(calculateOfflineReward(90, 7), 630);
   assert.equal(calculateOfflineReward(90.9, 7.5), 630);
   assert.equal(calculateOfflineReward(-5, 7), 0);
-  assert.equal(calculateOfflineReward(100000, 2), 172800);
+  assert.equal(calculateOfflineReward(100000, 2), 86400);
+  assert.equal(calculateOfflineReward(13 * 60 * 60, 2), 86400);
 });
 
 test('skill tree enforces prerequisites, ownership and point costs', () => {
