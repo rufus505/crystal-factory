@@ -73,8 +73,10 @@ async function loadGameModules() {
         };
 
         if (gameInstance?.events) {
+          // Subscribe before checking the current scene. The scene may become
+          // ready either before or after this point, so cover both cases.
           gameInstance.events.once('crystal-factory-scene-ready', markGameReady);
-          const scene = gameInstance.scene?.getScene?.('GameScene');
+          const scene = gameInstance.scene?.keys?.GameScene;
           if (scene?.sys?.isActive()) markGameReady();
         } else {
           markGameReady();

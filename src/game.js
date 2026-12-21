@@ -35,6 +35,13 @@ const PLAYER_AVATARS = [
 const PLAYER_AVATAR_PROFILE_KEY = 'crystal-factory-player-avatar-profile-v1';
 const PRESTIGE_REQUIREMENTS = [50_000_000, 100_000_000, 250_000_000, 300_000_000];
 const PRESTIGE_INCREMENT_AFTER_FOURTH = 50_000_000;
+const PRESTIGE_UNLOCK_LIFETIME_CRYSTALS = 50_000;
+const TUTORIAL_STEPS = [
+  { target: 'crystal', titleJa: 'クリスタルを採掘しよう', titleEn: 'MINE CRYSTALS', descJa: '中央のクリスタルをクリックして、クリスタルを集めよう。', descEn: 'Click the crystal in the center to collect crystals.' },
+  { target: 'autoMiner', titleJa: '自動採掘を購入しよう', titleEn: 'BUY AN AUTO MINER', descJa: '必要な数を集めたら、左下の自動採掘施設を購入しよう。', descEn: 'Collect enough crystals, then buy the Auto Miner.' },
+  { target: 'pickaxe', titleJa: '採掘道具を強化しよう', titleEn: 'UPGRADE YOUR PICKAXE', descJa: '右下の採掘強化を購入して、クリックの採掘力を上げよう。', descEn: 'Buy the Pickaxe upgrade to increase manual mining power.' },
+  { target: 'minerUpgrade', titleJa: '自動生産を強化しよう', titleEn: 'BOOST PRODUCTION', descJa: '最後に自動生産強化を購入して、工場を成長させよう。', descEn: 'Buy the production upgrade to make your factory more efficient.' },
+];
 const PRESTIGE_UPGRADE_DEFINITIONS = [
   { id: 'resonance', cost: 1, requires: [], nameJa: '共鳴核', nameEn: 'RESONANCE CORE', descJa: 'クリック威力と自動生産をそれぞれ10%強化', descEn: 'Increase click power and automatic production by 10%.', click: 0.10, production: 0.10 },
   { id: 'precision', cost: 1, requires: ['resonance'], nameJa: '精密採掘', nameEn: 'PRECISION MINING', descJa: 'クリック採掘の威力を25%強化', descEn: 'Increase manual mining power by 25%.', click: 0.25, production: 0 },
@@ -110,6 +117,7 @@ class GameScene extends Phaser.Scene {
     this.maxConcurrentSounds = 4;
     this.lastMineSoundAt = 0;
     this.mineSoundInterval = 75;
+    this.tutorialStep = -1;
   }
 
   init(data = {}) {
@@ -511,12 +519,14 @@ class GameScene extends Phaser.Scene {
       delay: 1000,
       loop: true,
       callback: () => {
+        updatePrestigeAvailability();
         if (typeof renderMissionShop === 'function' && missionShopPanel && !missionShopPanel.hidden) renderMissionShop();
         if (typeof renderPrestigePanel === 'function' && prestigePanel && !prestigePanel.hidden) renderPrestigePanel();
         const production = this.getProductionPerSecond();
         if (production > 0 && !this.isOfflineRewardPending) {
           this.crystals += production;
           this.stats.crystalsEarned += production;
+          updatePrestigeAvailability();
           this.recordDailyProgress('automaticCrystals', production, false);
           this.recordDailyProgress('crystalsEarned', production, false);
           leaderboardClient?.syncScore(this.stats.crystalsEarned);
@@ -986,6 +996,7 @@ class GameScene extends Phaser.Scene {
     if (type === 'autoMiner') { this.autoMiners += 1; this.stats.facilitiesBought += 1; this.recordDailyProgress('facilitiesBought', 1, false); }
     if (type === 'pickaxe') { this.pickaxeLevel += 1; this.stats.upgradesBought += 1; this.recordDailyProgress('upgradesBought', 1, false); }
     if (type === 'minerUpgrade') { this.minerUpgradeLevel += 1; this.stats.upgradesBought += 1; this.recordDailyProgress('upgradesBought', 1, false); }
+    advanceTutorial(type);
     this.playSound(type.includes('Upgrade') || type === 'pickaxe' ? 'upgrade' : 'buy');
 
     this.updateResourceDisplay();
@@ -1182,6 +1193,8 @@ class GameScene extends Phaser.Scene {
     this.crystals += amount;
     this.stats.manualMines += 1;
     this.stats.crystalsEarned += amount;
+    advanceTutorial('crystal');
+    updatePrestigeAvailability();
     this.recordDailyProgress('manualMines', 1, false);
     this.recordDailyProgress('crystalsEarned', amount, false);
     leaderboardClient?.syncScore(this.stats.crystalsEarned);
@@ -1227,6 +1240,8 @@ performance.measure('CF: Phaser.Game constructor synchronous', 'cf:phaser-constr
 let activeScene = null;
 let sessionStarted = false;
 let pendingAutoStart = false;
+let pendingTutorial = false;
+let tutorialStep = -1;
 let leaderboardAttachedScene = null;
 
 // Keep the Phaser game input paused while any dedicated panel is open.
@@ -1334,6 +1349,58 @@ document.addEventListener('crystal-factory-world-champion-updated', (event) => {
     : null;
   if (!badgesPanel.hidden) renderBadges();
 });
+
+
+const tutorialGuide = document.querySelector('#tutorial-guide');
+const tutorialArrow = document.querySelector('#tutorial-arrow');
+const tutorialStepLabel = document.querySelector('#tutorial-step-label');
+const tutorialTitle = document.querySelector('#tutorial-title');
+const tutorialDescription = document.querySelector('#tutorial-description');
+const tutorialSkip = document.querySelector('#tutorial-skip');
+
+function renderTutorial() {
+  if (tutorialStep < 0 || tutorialStep >= TUTORIAL_STEPS.length) return;
+  const ja = getPreferredLanguage() === 'ja';
+  const step = TUTORIAL_STEPS[tutorialStep];
+  const positions = {
+    crystal: [0.5, 0.469],
+    autoMiner: [0.325, 0.702],
+    pickaxe: [0.675, 0.702],
+    minerUpgrade: [0.5, 0.842],
+  };
+  const gameRoot = document.querySelector('#game-root');
+  const bounds = gameRoot.getBoundingClientRect();
+  const [xRatio, yRatio] = positions[step.target];
+  tutorialArrow.style.left = `${bounds.left + bounds.width * xRatio}px`;
+  tutorialArrow.style.top = `${bounds.top + bounds.height * yRatio - 48}px`;
+  tutorialArrow.style.transform = 'translate(-50%,-50%) rotate(90deg)';
+  tutorialStepLabel.textContent = ja ? `チュートリアル · ${tutorialStep + 1} / ${TUTORIAL_STEPS.length}` : `TUTORIAL · ${tutorialStep + 1} / ${TUTORIAL_STEPS.length}`;
+  tutorialTitle.textContent = ja ? step.titleJa : step.titleEn;
+  tutorialDescription.textContent = ja ? step.descJa : step.descEn;
+  tutorialGuide.hidden = false;
+}
+
+function startTutorial() {
+  tutorialStep = 0;
+  renderTutorial();
+}
+
+function finishTutorial() {
+  tutorialStep = -1;
+  tutorialGuide.hidden = true;
+  try { localStorage.setItem('crystal-factory-tutorial-complete-v1', 'true'); } catch { /* Tutorial completion is optional. */ }
+}
+
+function advanceTutorial(action) {
+  if (tutorialStep < 0) return;
+  const current = TUTORIAL_STEPS[tutorialStep];
+  if (current?.target !== action) return;
+  tutorialStep += 1;
+  if (tutorialStep >= TUTORIAL_STEPS.length) finishTutorial();
+  else renderTutorial();
+}
+
+tutorialSkip.addEventListener('click', finishTutorial);
 
 function renderDailyMissions() {
   if (!activeScene || !activeScene.sys.isActive()) return;
@@ -1628,8 +1695,17 @@ badgesPanel.addEventListener('click', (event) => {
   if (event.target === badgesPanel) hideBadges();
 });
 
+function updatePrestigeAvailability() {
+  const unlocked = Boolean(activeScene && activeScene.stats.crystalsEarned >= PRESTIGE_UNLOCK_LIFETIME_CRYSTALS);
+  prestigeButton.hidden = !unlocked;
+  if (!unlocked && !prestigePanel.hidden) hidePrestige();
+}
+
+let selectedPrestigeUpgrade = 'resonance';
+
 function renderPrestigePanel() {
   if (!activeScene || !activeScene.sys.isActive()) return;
+  updatePrestigeAvailability();
   const ja = getPreferredLanguage() === 'ja';
   const requirement = activeScene.getPrestigeRequirement();
   const balance = activeScene.crystals;
@@ -1650,33 +1726,82 @@ function renderPrestigePanel() {
   document.querySelector('#prestige-title').textContent = ja ? '転生システム' : 'PRESTIGE SYSTEM';
   document.querySelector('#prestige-tree-title').textContent = ja ? '永続強化スキルツリー' : 'PERMANENT SKILL TREE';
   document.querySelector('#prestige-tree-description').textContent = ja
-    ? '転生で獲得したポイントを使って強化を解放します。解放したスキルは転生後も維持されます。'
-    : 'Spend rebirth points to unlock permanent upgrades. Unlocked skills remain after every rebirth.';
+    ? '左のスキル名を選択すると、右側に効果と解放条件が表示されます。'
+    : 'Select a skill on the left to view its effects and unlock requirements.';
   document.querySelector('#prestige-note').textContent = ja
     ? '転生すると施設・通常アップグレード・ミッションポイント・一時ブーストがリセットされます。余剰クリスタル、実績、累計記録、永続強化は保持されます。'
     : 'Rebirth resets facilities, normal upgrades, mission points and temporary boosts. Carryover crystals, achievements, lifetime records and permanent skills are kept.';
+
   prestigeTree.replaceChildren();
-  for (const upgrade of PRESTIGE_UPGRADE_DEFINITIONS) {
+  const layout = document.createElement('div');
+  layout.className = 'prestige-layout';
+  const nav = document.createElement('div');
+  nav.className = 'prestige-nav';
+  nav.setAttribute('aria-label', ja ? '永続強化スキル一覧' : 'Permanent upgrade skills');
+  const detail = document.createElement('section');
+  detail.className = 'prestige-detail';
+  detail.setAttribute('aria-live', 'polite');
+
+  const selected = PRESTIGE_UPGRADE_DEFINITIONS.some((item) => item.id === selectedPrestigeUpgrade)
+    ? selectedPrestigeUpgrade : 'resonance';
+
+  const showDetails = (upgradeId) => {
+    selectedPrestigeUpgrade = upgradeId;
+    const upgrade = PRESTIGE_UPGRADE_DEFINITIONS.find((item) => item.id === upgradeId);
+    if (!upgrade) return;
     const owned = activeScene.prestigeUpgrades.includes(upgrade.id);
     const unlocked = upgrade.requires.every((id) => activeScene.prestigeUpgrades.includes(id));
     const canBuy = !owned && unlocked && activeScene.prestigePoints >= upgrade.cost;
-    const card = document.createElement('article');
-    card.className = `prestige-node${owned ? ' is-owned' : canBuy ? ' is-available' : ''}`;
-    const title = document.createElement('strong');
+    nav.querySelectorAll('[data-skill]').forEach((item) => {
+      const active = item.dataset.skill === upgrade.id;
+      item.classList.toggle('is-selected', active);
+      item.setAttribute('aria-pressed', String(active));
+    });
+    detail.replaceChildren();
+    const eyebrow = document.createElement('small');
+    eyebrow.className = 'prestige-detail-eyebrow';
+    eyebrow.textContent = ja ? 'PERMANENT UPGRADE' : 'PERMANENT UPGRADE';
+    const title = document.createElement('h3');
     title.textContent = ja ? upgrade.nameJa : upgrade.nameEn;
     const description = document.createElement('p');
+    description.className = 'prestige-detail-description';
     description.textContent = ja ? upgrade.descJa : upgrade.descEn;
-    const details = document.createElement('small');
-    details.textContent = owned ? (ja ? '解放済み · 永続' : 'UNLOCKED · PERMANENT')
-      : `${upgrade.cost} ${ja ? 'ポイント' : 'POINTS'}${unlocked ? '' : (ja ? ' · 前提スキル未解放' : ' · REQUIREMENTS LOCKED')}`;
+    const status = document.createElement('p');
+    status.className = 'prestige-detail-status';
+    status.textContent = owned ? (ja ? '解放済み · 永続効果' : 'UNLOCKED · PERMANENT')
+      : unlocked ? (ja ? '前提条件クリア' : 'REQUIREMENTS MET')
+      : (ja ? '前提スキルを先に解放してください' : 'Unlock the prerequisite skills first.');
+    const cost = document.createElement('p');
+    cost.className = 'prestige-detail-cost';
+    cost.textContent = ja ? `必要ポイント：${upgrade.cost} pt · 所持：${activeScene.prestigePoints} pt`
+      : `COST: ${upgrade.cost} PT · AVAILABLE: ${activeScene.prestigePoints} PT`;
     const buy = document.createElement('button');
     buy.type = 'button';
+    buy.className = 'prestige-detail-buy';
     buy.dataset.prestigeUpgrade = upgrade.id;
     buy.disabled = !canBuy;
-    buy.textContent = owned ? (ja ? '解放済み' : 'UNLOCKED') : (ja ? 'スキルを解放' : 'UNLOCK SKILL');
-    card.append(title, description, details, buy);
-    prestigeTree.append(card);
+    buy.textContent = owned ? (ja ? '解放済み' : 'UNLOCKED')
+      : canBuy ? (ja ? 'スキルを解放' : 'UNLOCK SKILL')
+      : (ja ? '解放条件を満たしていません' : 'REQUIREMENTS NOT MET');
+    detail.append(eyebrow, title, description, status, cost, buy);
+  };
+
+  for (const upgrade of PRESTIGE_UPGRADE_DEFINITIONS) {
+    const owned = activeScene.prestigeUpgrades.includes(upgrade.id);
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = `prestige-node${owned ? ' is-owned' : ''}`;
+    node.dataset.skill = upgrade.id;
+    node.setAttribute('aria-label', ja ? upgrade.nameJa : upgrade.nameEn);
+    const label = document.createElement('span');
+    label.textContent = ja ? upgrade.nameJa : upgrade.nameEn;
+    node.append(label);
+    node.addEventListener('click', () => showDetails(upgrade.id));
+    nav.append(node);
   }
+  layout.append(nav, detail);
+  prestigeTree.append(layout);
+  showDetails(selected);
 }
 
 function openPrestige() {
@@ -1764,6 +1889,10 @@ function startSession() {
   activeScene.ensureDailyMissionState();
   activeScene.scene.resume();
   activeScene.startBgm();
+  if (pendingTutorial) {
+    pendingTutorial = false;
+    startTutorial();
+  }
 }
 
 function requestNewGame() {
@@ -1775,6 +1904,7 @@ function requestNewGame() {
     titleConfirmCancel.focus();
     return;
   }
+  pendingTutorial = true;
   startSession();
 }
 
@@ -1789,6 +1919,7 @@ function confirmNewGame() {
   }
 
   pendingAutoStart = true;
+  pendingTutorial = true;
   titleConfirmPanel.hidden = true;
   titleConfirmPanel.setAttribute('aria-hidden', 'true');
   titleScreen.hidden = true;
@@ -1843,7 +1974,6 @@ function updateToolbarLabels() {
   document.querySelector('.game-hint').textContent = ja
     ? '結晶をクリックして資源を集め、施設を拡張しよう'
     : 'Click crystals, collect resources, and expand your factory.';
-  document.querySelector('footer').textContent = 'PHASE 12 · DAILY MISSIONS';
   document.querySelector('#stats-title').textContent = ja ? 'ゲーム統計' : 'GAME STATISTICS';
   updateTitleScreen();
 }
@@ -2020,6 +2150,7 @@ playerImportFile.addEventListener('change', async () => {
 async function activateScene(scene) {
   if (!scene) return;
   activeScene = scene;
+  updatePrestigeAvailability();
   syncGameplayInputWithPanels();
   if (pendingAutoStart) {
     pendingAutoStart = false;

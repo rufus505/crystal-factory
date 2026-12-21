@@ -88,7 +88,7 @@
         <button id="badges-toggle" type="button" hidden>バッジ</button>
         <button id="daily-missions-toggle" type="button">ミッション</button>
         <button id="mission-shop-toggle" type="button">ミッションショップ</button>
-        <button id="prestige-toggle" type="button">転生</button>
+        <button id="prestige-toggle" type="button" hidden>転生</button>
         <button id="announcements-toggle" class="announcement-toggle" type="button" aria-label="公式通知"><span id="announcements-label">公式通知</span><span id="announcements-unread" class="announcement-unread" hidden>0</span></button>
         <button id="leaderboard-toggle" type="button">ランキング</button>
       </nav>
@@ -237,7 +237,15 @@
           <p class="daily-missions-note">毎日 0:00（日本時間）にミッションが更新されます。</p>
         </div>
       </section>
-      <footer>PHASE 12 <span>·</span> DAILY MISSIONS</footer>
+      <div id="tutorial-guide" class="tutorial-guide" hidden aria-live="polite">
+        <div id="tutorial-arrow" class="tutorial-arrow" aria-hidden="true">➤</div>
+        <div class="tutorial-card">
+          <p id="tutorial-step-label" class="tutorial-step-label">TUTORIAL · 1 / 4</p>
+          <strong id="tutorial-title">クリスタルを採掘しよう</strong>
+          <p id="tutorial-description">中央のクリスタルをクリックして集めよう。</p>
+          <div class="tutorial-actions"><button id="tutorial-skip" type="button">スキップ</button></div>
+        </div>
+      </div>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>

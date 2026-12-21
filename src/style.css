@@ -714,3 +714,86 @@ footer span { padding: 0 8px; color: #3b82b8; }
   .title-social-link { width: 50px; height: 50px; }
   .title-social-link svg { width: 25px; height: 25px; }
 }
+
+
+/* Guided first-run tutorial */
+.tutorial-guide { position:fixed; inset:0; z-index:90; pointer-events:none; }
+.tutorial-guide[hidden] { display:none; }
+.tutorial-arrow { position:absolute; color:#7fe6ff; font-size:42px; line-height:1; text-shadow:0 0 10px #39bdf2,0 0 24px #168ed0; animation:tutorial-bounce .8s ease-in-out infinite alternate; }
+.tutorial-card { position:absolute; left:50%; top:12px; transform:translateX(-50%); width:min(360px,calc(100% - 28px)); padding:13px 15px; border:1px solid #58c9f1; border-radius:10px; background:rgba(8,22,39,.96); box-shadow:0 8px 30px rgba(0,0,0,.42),0 0 22px rgba(57,189,242,.18); color:#e8f6ff; pointer-events:auto; }
+.tutorial-step-label { margin:0 0 5px; color:#72d9ff; font:10px monospace; letter-spacing:1.5px; }
+.tutorial-card strong { display:block; font:700 13px monospace; }
+.tutorial-card > p:not(.tutorial-step-label) { margin:6px 0 10px; color:#b7cbe0; font-size:11px; line-height:1.6; }
+.tutorial-actions { display:flex; justify-content:flex-end; }
+.tutorial-actions button { border:1px solid #3b82b8; border-radius:5px; padding:6px 11px; background:#152b43; color:#ccecff; font:11px monospace; cursor:pointer; }
+@keyframes tutorial-bounce { from { margin-top:-5px; } to { margin-top:7px; } }
+/* Hybrid permanent-upgrade tree: shared root, two branches, combined capstone. */
+.prestige-tree { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto auto auto; gap:24px 12px; padding:12px 4px; }
+.prestige-node[data-skill="resonance"] { grid-column:2; grid-row:1; }
+.prestige-node[data-skill="precision"] { grid-column:1; grid-row:2; }
+.prestige-node[data-skill="automation"] { grid-column:3; grid-row:2; }
+.prestige-node[data-skill="singularity"] { grid-column:2; grid-row:3; }
+.prestige-node { position:relative; }
+.prestige-node[data-skill="resonance"]::after,.prestige-node[data-skill="precision"]::after,.prestige-node[data-skill="automation"]::after { position:absolute; content:""; width:1px; height:24px; bottom:-25px; left:50%; background:#4b9dcb; }
+.prestige-node[data-skill="singularity"]::before { position:absolute; content:""; width:calc(200% + 24px); height:1px; left:calc(-100% - 12px); top:-13px; background:#4b9dcb; }
+@media(max-width:520px) { .prestige-tree { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 9px; } .prestige-node[data-skill="resonance"] { grid-column:1 / -1; grid-row:1; width:calc(50% - 5px); justify-self:center; } .prestige-node[data-skill="precision"] { grid-column:1; grid-row:2; } .prestige-node[data-skill="automation"] { grid-column:2; grid-row:2; } .prestige-node[data-skill="singularity"] { grid-column:1 / -1; grid-row:3; width:calc(50% - 5px); justify-self:center; } .prestige-node::before,.prestige-node::after { display:none; } }
+
+
+/* Two-column permanent upgrade selector and detail panel */
+.prestige-tree { display:block; }
+.prestige-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; align-items:stretch; min-height:310px; }
+.prestige-nav { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,minmax(78px,auto)); gap:12px; align-content:center; position:relative; padding:8px; }
+.prestige-node { appearance:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; width:100%; min-height:78px; padding:9px; border:1px solid #4387b2; border-radius:999px; background:radial-gradient(circle at 35% 25%,#1d3c59,#101f32 72%); color:#e8f6ff; cursor:pointer; transition:border-color .18s,background .18s,box-shadow .18s,transform .18s; text-align:center; }
+.prestige-node[data-skill="resonance"] { grid-column:1 / -1; grid-row:1; justify-self:center; width:min(74%,190px); }
+.prestige-node[data-skill="precision"] { grid-column:1; grid-row:2; }
+.prestige-node[data-skill="automation"] { grid-column:2; grid-row:2; }
+.prestige-node[data-skill="singularity"] { grid-column:1 / -1; grid-row:3; justify-self:center; width:min(74%,190px); }
+.prestige-node span { color:#e8f6ff; font:700 11px/1.4 monospace; }
+.prestige-node small { color:#8fb9d7; font:10px monospace; }
+.prestige-node:hover,.prestige-node.is-selected { border-color:#8ce2ff; background:radial-gradient(circle at 35% 25%,#245879,#10263d 75%); box-shadow:0 0 0 2px rgba(83,190,235,.12),0 0 20px rgba(62,174,224,.2); transform:translateY(-1px); }
+.prestige-node.is-owned { border-color:#65c6b5; }
+.prestige-detail { min-width:0; align-self:center; min-height:230px; padding:22px; border:1px solid #315b7c; border-radius:10px; background:linear-gradient(145deg,rgba(25,48,72,.96),rgba(13,28,46,.96)); display:flex; flex-direction:column; justify-content:center; }
+.prestige-detail-eyebrow { color:#71c9ef; font:10px monospace; letter-spacing:1.5px; }
+.prestige-detail h3 { margin:12px 0 8px; color:#f0f8ff; font-size:19px; }
+.prestige-detail-description { margin:0 0 18px; color:#b5cce0; font-size:13px; line-height:1.8; }
+.prestige-detail-status,.prestige-detail-cost { margin:5px 0; color:#8fb9d7; font-size:11px; line-height:1.6; }
+.prestige-detail-buy { width:100%; margin-top:18px; padding:11px 12px; border:1px solid #438db9; border-radius:6px; background:linear-gradient(110deg,#174b77,#176b9c); color:#e8f6ff; font-weight:700; cursor:pointer; }
+.prestige-detail-buy:disabled { opacity:.48; cursor:not-allowed; background:#152b43; }
+@media(max-width:620px) { .prestige-layout { grid-template-columns:minmax(0,1fr); gap:14px; } .prestige-nav { grid-template-rows:repeat(3,minmax(68px,auto)); gap:8px; } .prestige-node { min-height:68px; } .prestige-detail { min-height:190px; padding:17px; } }
+
+
+/* Keep the prestige connectors inside the skill-tree column. */
+.prestige-nav { position:relative; overflow:visible; }
+.prestige-node[data-skill="singularity"]::before {
+  content:"";
+  position:absolute;
+  display:block;
+  width:84%;
+  height:1px;
+  left:8%;
+  top:-14px;
+  background:linear-gradient(90deg,rgba(75,157,203,.12),#4b9dcb 18%,#4b9dcb 82%,rgba(75,157,203,.12));
+  pointer-events:none;
+}
+.prestige-node[data-skill="resonance"]::after,
+.prestige-node[data-skill="precision"]::after,
+.prestige-node[data-skill="automation"]::after {
+  width:1px;
+  height:14px;
+  bottom:-15px;
+  background:#4b9dcb;
+  pointer-events:none;
+}
+@media(max-width:620px) {
+  .prestige-node[data-skill="singularity"]::before { display:none; }
+  .prestige-node[data-skill="resonance"]::after,
+  .prestige-node[data-skill="precision"]::after,
+  .prestige-node[data-skill="automation"]::after { display:none; }
+}
+
+/* Skill selector: emphasize names and keep point costs in the detail panel only. */
+.prestige-node { gap:0; }
+.prestige-node span { font-size:15px; line-height:1.5; font-weight:700; letter-spacing:.02em; }
+@media(max-width:620px) {
+  .prestige-node span { font-size:14px; }
+}

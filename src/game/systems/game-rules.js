@@ -1,5 +1,5 @@
 export const SAVE_VERSION = 9;
-export const MAX_OFFLINE_SECONDS = 24 * 60 * 60;
+export const MAX_OFFLINE_SECONDS = 12 * 60 * 60;
 
 export function calculatePurchaseCosts({ autoMiners = 0, pickaxeLevel = 0, minerUpgradeLevel = 0 } = {}) {
   const safeCost = (base, growth, level) =>
