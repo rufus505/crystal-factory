@@ -790,3 +790,10 @@ footer span { padding: 0 8px; color: #3b82b8; }
   .prestige-node[data-skill="precision"]::after,
   .prestige-node[data-skill="automation"]::after { display:none; }
 }
+
+/* Skill selector: emphasize names and keep point costs in the detail panel only. */
+.prestige-node { gap:0; }
+.prestige-node span { font-size:15px; line-height:1.5; font-weight:700; letter-spacing:.02em; }
+@media(max-width:620px) {
+  .prestige-node span { font-size:14px; }
+}
