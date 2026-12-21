@@ -717,7 +717,7 @@ footer span { padding: 0 8px; color: #3b82b8; }
 
 
 /* Guided first-run tutorial */
-.tutorial-guide { position:absolute; inset:0; z-index:12; pointer-events:none; }
+.tutorial-guide { position:fixed; inset:0; z-index:90; pointer-events:none; }
 .tutorial-guide[hidden] { display:none; }
 .tutorial-arrow { position:absolute; color:#7fe6ff; font-size:42px; line-height:1; text-shadow:0 0 10px #39bdf2,0 0 24px #168ed0; animation:tutorial-bounce .8s ease-in-out infinite alternate; }
 .tutorial-card { position:absolute; left:50%; top:12px; transform:translateX(-50%); width:min(360px,calc(100% - 28px)); padding:13px 15px; border:1px solid #58c9f1; border-radius:10px; background:rgba(8,22,39,.96); box-shadow:0 8px 30px rgba(0,0,0,.42),0 0 22px rgba(57,189,242,.18); color:#e8f6ff; pointer-events:auto; }
