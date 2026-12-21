@@ -1795,9 +1795,7 @@ function renderPrestigePanel() {
     node.setAttribute('aria-label', ja ? upgrade.nameJa : upgrade.nameEn);
     const label = document.createElement('span');
     label.textContent = ja ? upgrade.nameJa : upgrade.nameEn;
-    const state = document.createElement('small');
-    state.textContent = owned ? (ja ? '解放済み' : 'UNLOCKED') : (ja ? `${upgrade.cost} pt` : `${upgrade.cost} PT`);
-    node.append(label, state);
+    node.append(label);
     node.addEventListener('click', () => showDetails(upgrade.id));
     nav.append(node);
   }
