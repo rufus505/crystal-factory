@@ -1701,6 +1701,8 @@ function updatePrestigeAvailability() {
   if (!unlocked && !prestigePanel.hidden) hidePrestige();
 }
 
+let selectedPrestigeUpgrade = 'resonance';
+
 function renderPrestigePanel() {
   if (!activeScene || !activeScene.sys.isActive()) return;
   updatePrestigeAvailability();
@@ -1724,34 +1726,84 @@ function renderPrestigePanel() {
   document.querySelector('#prestige-title').textContent = ja ? '転生システム' : 'PRESTIGE SYSTEM';
   document.querySelector('#prestige-tree-title').textContent = ja ? '永続強化スキルツリー' : 'PERMANENT SKILL TREE';
   document.querySelector('#prestige-tree-description').textContent = ja
-    ? '転生で獲得したポイントを使って強化を解放します。解放したスキルは転生後も維持されます。'
-    : 'Spend rebirth points to unlock permanent upgrades. Unlocked skills remain after every rebirth.';
+    ? '左のスキル名を選択すると、右側に効果と解放条件が表示されます。'
+    : 'Select a skill on the left to view its effects and unlock requirements.';
   document.querySelector('#prestige-note').textContent = ja
     ? '転生すると施設・通常アップグレード・ミッションポイント・一時ブーストがリセットされます。余剰クリスタル、実績、累計記録、永続強化は保持されます。'
     : 'Rebirth resets facilities, normal upgrades, mission points and temporary boosts. Carryover crystals, achievements, lifetime records and permanent skills are kept.';
+
   prestigeTree.replaceChildren();
-  for (const upgrade of PRESTIGE_UPGRADE_DEFINITIONS) {
+  const layout = document.createElement('div');
+  layout.className = 'prestige-layout';
+  const nav = document.createElement('div');
+  nav.className = 'prestige-nav';
+  nav.setAttribute('aria-label', ja ? '永続強化スキル一覧' : 'Permanent upgrade skills');
+  const detail = document.createElement('section');
+  detail.className = 'prestige-detail';
+  detail.setAttribute('aria-live', 'polite');
+
+  const selected = PRESTIGE_UPGRADE_DEFINITIONS.some((item) => item.id === selectedPrestigeUpgrade)
+    ? selectedPrestigeUpgrade : 'resonance';
+
+  const showDetails = (upgradeId) => {
+    selectedPrestigeUpgrade = upgradeId;
+    const upgrade = PRESTIGE_UPGRADE_DEFINITIONS.find((item) => item.id === upgradeId);
+    if (!upgrade) return;
     const owned = activeScene.prestigeUpgrades.includes(upgrade.id);
     const unlocked = upgrade.requires.every((id) => activeScene.prestigeUpgrades.includes(id));
     const canBuy = !owned && unlocked && activeScene.prestigePoints >= upgrade.cost;
-    const card = document.createElement('article');
-    card.className = `prestige-node${owned ? ' is-owned' : canBuy ? ' is-available' : ''}`;
-    card.dataset.skill = upgrade.id;
-    const title = document.createElement('strong');
+    nav.querySelectorAll('[data-skill]').forEach((item) => {
+      const active = item.dataset.skill === upgrade.id;
+      item.classList.toggle('is-selected', active);
+      item.setAttribute('aria-pressed', String(active));
+    });
+    detail.replaceChildren();
+    const eyebrow = document.createElement('small');
+    eyebrow.className = 'prestige-detail-eyebrow';
+    eyebrow.textContent = ja ? 'PERMANENT UPGRADE' : 'PERMANENT UPGRADE';
+    const title = document.createElement('h3');
     title.textContent = ja ? upgrade.nameJa : upgrade.nameEn;
     const description = document.createElement('p');
+    description.className = 'prestige-detail-description';
     description.textContent = ja ? upgrade.descJa : upgrade.descEn;
-    const details = document.createElement('small');
-    details.textContent = owned ? (ja ? '解放済み · 永続' : 'UNLOCKED · PERMANENT')
-      : `${upgrade.cost} ${ja ? 'ポイント' : 'POINTS'}${unlocked ? '' : (ja ? ' · 前提スキル未解放' : ' · REQUIREMENTS LOCKED')}`;
+    const status = document.createElement('p');
+    status.className = 'prestige-detail-status';
+    status.textContent = owned ? (ja ? '解放済み · 永続効果' : 'UNLOCKED · PERMANENT')
+      : unlocked ? (ja ? '前提条件クリア' : 'REQUIREMENTS MET')
+      : (ja ? '前提スキルを先に解放してください' : 'Unlock the prerequisite skills first.');
+    const cost = document.createElement('p');
+    cost.className = 'prestige-detail-cost';
+    cost.textContent = ja ? `必要ポイント：${upgrade.cost} pt · 所持：${activeScene.prestigePoints} pt`
+      : `COST: ${upgrade.cost} PT · AVAILABLE: ${activeScene.prestigePoints} PT`;
     const buy = document.createElement('button');
     buy.type = 'button';
+    buy.className = 'prestige-detail-buy';
     buy.dataset.prestigeUpgrade = upgrade.id;
     buy.disabled = !canBuy;
-    buy.textContent = owned ? (ja ? '解放済み' : 'UNLOCKED') : (ja ? 'スキルを解放' : 'UNLOCK SKILL');
-    card.append(title, description, details, buy);
-    prestigeTree.append(card);
+    buy.textContent = owned ? (ja ? '解放済み' : 'UNLOCKED')
+      : canBuy ? (ja ? 'スキルを解放' : 'UNLOCK SKILL')
+      : (ja ? '解放条件を満たしていません' : 'REQUIREMENTS NOT MET');
+    detail.append(eyebrow, title, description, status, cost, buy);
+  };
+
+  for (const upgrade of PRESTIGE_UPGRADE_DEFINITIONS) {
+    const owned = activeScene.prestigeUpgrades.includes(upgrade.id);
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = `prestige-node${owned ? ' is-owned' : ''}`;
+    node.dataset.skill = upgrade.id;
+    node.setAttribute('aria-label', ja ? upgrade.nameJa : upgrade.nameEn);
+    const label = document.createElement('span');
+    label.textContent = ja ? upgrade.nameJa : upgrade.nameEn;
+    const state = document.createElement('small');
+    state.textContent = owned ? (ja ? '解放済み' : 'UNLOCKED') : (ja ? `${upgrade.cost} pt` : `${upgrade.cost} PT`);
+    node.append(label, state);
+    node.addEventListener('click', () => showDetails(upgrade.id));
+    nav.append(node);
   }
+  layout.append(nav, detail);
+  prestigeTree.append(layout);
+  showDetails(selected);
 }
 
 function openPrestige() {
