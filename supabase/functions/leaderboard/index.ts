@@ -4,7 +4,7 @@ import {
   isUuid,
   validatePlayerName,
   validateScore,
-} from "../_shared/leaderboard-validation.ts";
+} from "./_shared/leaderboard-validation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
