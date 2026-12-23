@@ -191,8 +191,10 @@ export function createCrystal3D(gameScene) {
 
   function animate(now) {
     if (destroyed) return;
+    frameId = 0;
+    if (document.visibilityState === 'hidden') return;
     frameId = window.requestAnimationFrame(animate);
-    if (!modelReady || document.visibilityState === 'hidden') return;
+    if (!modelReady) return;
 
     // Rotate continuously around the vertical axis instead of rocking
     // back and forth like a pendulum. One full turn takes about 35 seconds.
@@ -211,6 +213,12 @@ export function createCrystal3D(gameScene) {
     rimLight.intensity = 15 + (Math.sin(now * 0.0012) + 1) * 2.5;
     renderer.render(scene, camera);
   }
+  function handleVisibilityChange() {
+    if (!destroyed && document.visibilityState === 'visible' && !frameId) {
+      frameId = window.requestAnimationFrame(animate);
+    }
+  }
+  document.addEventListener('visibilitychange', handleVisibilityChange);
   frameId = window.requestAnimationFrame(animate);
 
   function pulse() {
@@ -223,6 +231,7 @@ export function createCrystal3D(gameScene) {
     destroyed = true;
     window.cancelAnimationFrame(frameId);
     resizeObserver?.disconnect();
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
     if (!resizeObserver) window.removeEventListener('resize', resize);
     crystalGroup.traverse((object) => {
       if (!object.isMesh) return;

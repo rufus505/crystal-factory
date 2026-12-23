@@ -1,5 +1,4 @@
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
-import { createCrystal3D } from './game/systems/crystal-3d.js';
 import {
   calculatePurchaseCosts, purchaseBalance, calculateProductionPerSecond,
   calculateOfflineReward, canUnlockSkill, createPrestigeResetState,
@@ -462,10 +461,26 @@ class GameScene extends Phaser.Scene {
       .setScale(0.82)
       .setInteractive({ useHandCursor: true });
     this.crystalSprite = crystal;
-    this.crystal3D = createCrystal3D(this);
-    // Keep the Phaser sprite for evolution state, but use a dedicated invisible
-    // Zone for input so alpha=0 on the sprite cannot interfere with hit testing.
-    crystal.setAlpha(this.crystal3D ? 0 : 1);
+    // Load the optional Three.js renderer separately so it does not block the
+    // main game module. Keep the Phaser crystal visible until WebGL is ready.
+    this.crystal3D = null;
+    this.crystal3DLoadCancelled = false;
+    this.events.once('shutdown', () => {
+      this.crystal3DLoadCancelled = true;
+    });
+    import('./game/systems/crystal-3d.js')
+      .then(({ createCrystal3D }) => {
+        if (this.crystal3DLoadCancelled || !this.sys.isActive()) return;
+        this.crystal3D = createCrystal3D(this);
+        crystal.setAlpha(this.crystal3D ? 0 : 1);
+        this.updateCrystalEvolution();
+      })
+      .catch((error) => {
+        console.warn('3D crystal renderer could not be loaded; using the Phaser renderer.', error);
+        crystal.setAlpha(1);
+      });
+    // Keep the Phaser sprite as the fallback and preserve its dedicated input
+    // Zone regardless of whether the optional WebGL renderer becomes available.
     this.updateCrystalEvolution();
 
     this.crystalHitArea = this.add.zone(width / 2, 244, 190, 190)
