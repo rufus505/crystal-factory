@@ -4,7 +4,7 @@ import {
   isUuid,
   validatePlayerName,
   validateScore,
-} from "../../../src/leaderboard-validation.js";
+} from "../_shared/leaderboard-validation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -100,7 +100,7 @@ async function syncPlayer(body: Record<string, unknown>) {
     currentRows.push(...await retryResponse.json());
   }
 
-  const updateName = await databaseRequest(
+  await databaseRequest(
     "leaderboard_players?guest_id=eq." + encodedId,
     {
       method: "PATCH",
@@ -122,7 +122,6 @@ async function syncPlayer(body: Record<string, unknown>) {
   }
   return jsonResponse({ ok: true });
 }
-
 
 async function getLeaderboard(body: Record<string, unknown>) {
   const guestId = isUuid(body.guestId) ? body.guestId as string : null;
