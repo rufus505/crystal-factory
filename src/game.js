@@ -1266,6 +1266,54 @@ const game = new Phaser.Game(createGameConfig(Phaser, GameScene));
 performance.mark('cf:phaser-constructor-return');
 performance.measure('CF: Phaser.Game constructor synchronous', 'cf:phaser-constructor-start', 'cf:phaser-constructor-return');
 
+// Optional Phaser runtime diagnostics. This block is inert unless ?cfperf=1
+// created the diagnostics object in index.html.
+const phaserDiagnostics = window.__CF_PERF_DIAGNOSTICS__?.phaser;
+if (phaserDiagnostics) {
+  const wrapTimedMethod = (target, methodName, metric) => {
+    const original = target?.[methodName];
+    if (typeof original !== 'function' || original.__cfPerfWrapped) return false;
+
+    const wrapped = function (...args) {
+      const startedAt = performance.now();
+      try {
+        return original.apply(this, args);
+      } finally {
+        const duration = performance.now() - startedAt;
+        metric.count += 1;
+        metric.totalMs += duration;
+        metric.maxMs = Math.max(metric.maxMs, duration);
+        if (metric.samples.length < 120) {
+          metric.samples.push(Number(duration.toFixed(2)));
+        }
+      }
+    };
+    wrapped.__cfPerfWrapped = true;
+    target[methodName] = wrapped;
+    return true;
+  };
+
+  const attachPhaserDiagnostics = (scene) => {
+    if (phaserDiagnostics.attached || !scene?.sys) return;
+    phaserDiagnostics.attached = true;
+
+    try {
+      phaserDiagnostics.loopStepWrapped = wrapTimedMethod(game.loop, 'step', phaserDiagnostics.loopStep);
+      phaserDiagnostics.renderWrapped = wrapTimedMethod(game.renderer, 'render', phaserDiagnostics.render);
+      phaserDiagnostics.sceneStepWrapped = wrapTimedMethod(scene.sys, 'step', phaserDiagnostics.sceneStep);
+      phaserDiagnostics.rendererType = game.renderer?.type ?? null;
+      phaserDiagnostics.phaserVersion = Phaser.VERSION ?? null;
+    } catch (error) {
+      phaserDiagnostics.errors.push(String(error));
+    }
+  };
+
+  // The custom event is emitted at the end of GameScene.create().
+  game.events.once('crystal-factory-scene-ready', attachPhaserDiagnostics);
+  // Also cover the case where the scene finished creating before this listener.
+  attachPhaserDiagnostics(game.scene?.keys?.GameScene);
+}
+
 let activeScene = null;
 let sessionStarted = false;
 let pendingAutoStart = false;
