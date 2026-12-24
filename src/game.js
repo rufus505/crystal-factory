@@ -461,26 +461,15 @@ class GameScene extends Phaser.Scene {
       .setScale(0.82)
       .setInteractive({ useHandCursor: true });
     this.crystalSprite = crystal;
-    // Load the optional Three.js renderer separately so it does not block the
-    // main game module. Keep the Phaser crystal visible until WebGL is ready.
+    // Keep the lightweight Phaser crystal on the title screen. The optional
+    // Three.js renderer is loaded only after the player starts or resumes a session.
     this.crystal3D = null;
+    this.crystal3DLoadPromise = null;
     this.crystal3DLoadCancelled = false;
     this.events.once('shutdown', () => {
       this.crystal3DLoadCancelled = true;
     });
-    import('./game/systems/crystal-3d.js')
-      .then(({ createCrystal3D }) => {
-        if (this.crystal3DLoadCancelled || !this.sys.isActive()) return;
-        this.crystal3D = createCrystal3D(this);
-        crystal.setAlpha(this.crystal3D ? 0 : 1);
-        this.updateCrystalEvolution();
-      })
-      .catch((error) => {
-        console.warn('3D crystal renderer could not be loaded; using the Phaser renderer.', error);
-        crystal.setAlpha(1);
-      });
-    // Keep the Phaser sprite as the fallback and preserve its dedicated input
-    // Zone regardless of whether the optional WebGL renderer becomes available.
+    // Preserve the Phaser sprite as the fallback and its dedicated input Zone.
     this.updateCrystalEvolution();
 
     this.crystalHitArea = this.add.zone(width / 2, 244, 190, 190)
@@ -1198,6 +1187,28 @@ class GameScene extends Phaser.Scene {
     this.productionText?.setText(this.language === 'ja' ? `生産量  +${production} 個 / 秒` : `TOTAL PRODUCTION  +${production} CRYSTALS / SEC`);
   }
 
+  loadCrystal3D() {
+    if (this.crystal3D || this.crystal3DLoadPromise || this.crystal3DLoadCancelled) return;
+
+    const crystal = this.crystalSprite;
+    if (!crystal || !crystal.active) return;
+
+    this.crystal3DLoadPromise = import('./game/systems/crystal-3d.js')
+      .then(({ createCrystal3D }) => {
+        // A scene can be shut down or restarted while the chunk is downloading.
+        // Never attach a renderer to a stale scene instance.
+        if (this.crystal3DLoadCancelled || !this.sys.isActive() || !crystal.active) return;
+
+        this.crystal3D = createCrystal3D(this);
+        crystal.setAlpha(this.crystal3D ? 0 : 1);
+        this.updateCrystalEvolution();
+      })
+      .catch((error) => {
+        console.warn('3D crystal renderer could not be loaded; using the Phaser renderer.', error);
+        if (crystal.active) crystal.setAlpha(1);
+      });
+  }
+
   createCrystalTexture(stageKey = this.getCrystalStageInfo().key) {
     createCrystalTexture(this, stageKey);
   }
@@ -1903,6 +1914,7 @@ function startSession() {
   titleScreen.setAttribute('aria-hidden', 'true');
   activeScene.ensureDailyMissionState();
   activeScene.scene.resume();
+  activeScene.loadCrystal3D();
   activeScene.startBgm();
   if (pendingTutorial) {
     pendingTutorial = false;
