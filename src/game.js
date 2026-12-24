@@ -1303,6 +1303,58 @@ if (phaserDiagnostics) {
       phaserDiagnostics.sceneStepWrapped = wrapTimedMethod(scene.sys, 'step', phaserDiagnostics.sceneStep);
       phaserDiagnostics.rendererType = game.renderer?.type ?? null;
       phaserDiagnostics.phaserVersion = Phaser.VERSION ?? null;
+
+      // Time gameplay methods independently so frame gaps can be correlated
+      // with mining, purchases, evolution effects, UI refreshes and local saves.
+      const operationNames = [
+        'collectCrystal',
+        'purchase',
+        'saveGameState',
+        'updateCrystalEvolution',
+        'updateShopUI',
+        'updateResourceDisplay',
+        'recordDailyProgress',
+      ];
+      phaserDiagnostics.operations ??= {};
+      phaserDiagnostics.timeline ??= [];
+      const recordOperation = (name, duration) => {
+        const metric = phaserDiagnostics.operations[name] ??= {
+          count: 0, totalMs: 0, maxMs: 0, samples: [],
+        };
+        metric.count += 1;
+        metric.totalMs += duration;
+        metric.maxMs = Math.max(metric.maxMs, duration);
+        if (metric.samples.length < 200) metric.samples.push(Number(duration.toFixed(2)));
+        if (duration >= 2 && phaserDiagnostics.timeline.length < 500) {
+          phaserDiagnostics.timeline.push({
+            time: Number(performance.now().toFixed(2)),
+            name,
+            durationMs: Number(duration.toFixed(2)),
+          });
+        }
+      };
+      for (const name of operationNames) {
+        const original = scene[name];
+        if (typeof original !== 'function' || original.__cfPerfWrapped) continue;
+        const wrapped = function (...args) {
+          const startedAt = performance.now();
+          try {
+            return original.apply(this, args);
+          } finally {
+            recordOperation(name, performance.now() - startedAt);
+          }
+        };
+        wrapped.__cfPerfWrapped = true;
+        scene[name] = wrapped;
+      }
+      scene.input?.on('pointerdown', () => {
+        phaserDiagnostics.inputEvents ??= { pointerdown: 0, space: 0 };
+        phaserDiagnostics.inputEvents.pointerdown += 1;
+      });
+      scene.input?.keyboard?.on('keydown-SPACE', () => {
+        phaserDiagnostics.inputEvents ??= { pointerdown: 0, space: 0 };
+        phaserDiagnostics.inputEvents.space += 1;
+      });
     } catch (error) {
       phaserDiagnostics.errors.push(String(error));
     }
