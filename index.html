@@ -247,6 +247,51 @@
         </div>
       </div>
     </main>
+    <script>
+      // Opt-in startup diagnostics. Enabled only with ?cfperf=1.
+      if (new URLSearchParams(window.location.search).get('cfperf') === '1') {
+        const diagnostics = {
+          supported: false,
+          longTasks: [],
+          error: null,
+          stop() {
+            this.observer?.disconnect();
+            return this.longTasks;
+          },
+        };
+        window.__CF_PERF_DIAGNOSTICS__ = diagnostics;
+
+        if ('PerformanceObserver' in window) {
+          const supportedTypes = PerformanceObserver.supportedEntryTypes || [];
+          if (supportedTypes.includes('longtask')) {
+            try {
+              diagnostics.observer = new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                  diagnostics.longTasks.push({
+                    startTime: Number(entry.startTime.toFixed(2)),
+                    duration: Number(entry.duration.toFixed(2)),
+                    name: entry.name,
+                    attribution: (entry.attribution || []).map((item) => ({
+                      name: item.name,
+                      containerType: item.containerType,
+                      containerName: item.containerName,
+                    })),
+                  });
+                }
+              });
+              diagnostics.observer.observe({ type: 'longtask', buffered: true });
+              diagnostics.supported = true;
+            } catch (error) {
+              diagnostics.error = String(error);
+            }
+          } else {
+            diagnostics.error = 'Long Tasks API is not supported by this browser.';
+          }
+        } else {
+          diagnostics.error = 'PerformanceObserver is not supported by this browser.';
+        }
+      }
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
