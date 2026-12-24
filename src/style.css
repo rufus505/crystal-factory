@@ -581,6 +581,9 @@ footer span { padding: 0 8px; color: #3b82b8; }
 }
 
 
+/* Keep the 3D crystal behind the offline reward modal, even though it is a separate DOM layer. */
+#game-root.has-offline-reward .crystal-3d-overlay { visibility: hidden !important; }
+
 /* Transparent 3D crystal layer; pointer input continues to reach Phaser below. */
 .crystal-3d-overlay {
   position: absolute;
