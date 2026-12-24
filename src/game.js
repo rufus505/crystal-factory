@@ -1197,7 +1197,7 @@ class GameScene extends Phaser.Scene {
       .then(({ createCrystal3D }) => {
         // A scene can be shut down or restarted while the chunk is downloading.
         // Never attach a renderer to a stale scene instance.
-        if (this.crystal3DLoadCancelled || !this.sys.isActive() || !crystal.active) return;
+        if (this.crystal3DLoadCancelled || !crystal.active) return;
 
         this.crystal3D = createCrystal3D(this);
         crystal.setAlpha(this.crystal3D ? 0 : 1);
