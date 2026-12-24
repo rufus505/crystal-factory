@@ -258,6 +258,13 @@
           frameMonitorSupported: typeof window.requestAnimationFrame === 'function',
           longTasks: [],
           frameGaps: [],
+          phaser: {
+            attached: false,
+            loopStep: { count: 0, totalMs: 0, maxMs: 0, samples: [] },
+            sceneStep: { count: 0, totalMs: 0, maxMs: 0, samples: [] },
+            render: { count: 0, totalMs: 0, maxMs: 0, samples: [] },
+            errors: [],
+          },
           thresholdMs: 50,
           error: null,
           previousFrameTime: null,
