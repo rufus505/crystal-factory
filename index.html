@@ -249,14 +249,27 @@
     </main>
     <script>
       // Opt-in startup diagnostics. Enabled only with ?cfperf=1.
+      // requestAnimationFrame gaps provide a Safari-compatible signal when
+      // the Long Tasks API is unavailable; they are not an exact TBT measure.
       if (new URLSearchParams(window.location.search).get('cfperf') === '1') {
         const diagnostics = {
           supported: false,
+          longTaskSupported: false,
+          frameMonitorSupported: typeof window.requestAnimationFrame === 'function',
           longTasks: [],
+          frameGaps: [],
+          thresholdMs: 50,
           error: null,
+          previousFrameTime: null,
+          frameRequestId: null,
+          observer: null,
           stop() {
+            if (this.frameRequestId !== null) {
+              window.cancelAnimationFrame(this.frameRequestId);
+              this.frameRequestId = null;
+            }
             this.observer?.disconnect();
-            return this.longTasks;
+            return { longTasks: this.longTasks, frameGaps: this.frameGaps };
           },
         };
         window.__CF_PERF_DIAGNOSTICS__ = diagnostics;
@@ -271,24 +284,47 @@
                     startTime: Number(entry.startTime.toFixed(2)),
                     duration: Number(entry.duration.toFixed(2)),
                     name: entry.name,
-                    attribution: (entry.attribution || []).map((item) => ({
-                      name: item.name,
-                      containerType: item.containerType,
-                      containerName: item.containerName,
-                    })),
                   });
                 }
               });
               diagnostics.observer.observe({ type: 'longtask', buffered: true });
-              diagnostics.supported = true;
+              diagnostics.longTaskSupported = true;
             } catch (error) {
               diagnostics.error = String(error);
             }
-          } else {
-            diagnostics.error = 'Long Tasks API is not supported by this browser.';
           }
-        } else {
-          diagnostics.error = 'PerformanceObserver is not supported by this browser.';
+        }
+
+        if (diagnostics.frameMonitorSupported) {
+          const recordFrame = (timestamp) => {
+            if (document.visibilityState === 'visible') {
+              if (diagnostics.previousFrameTime !== null) {
+                const gap = timestamp - diagnostics.previousFrameTime;
+                if (gap >= diagnostics.thresholdMs && diagnostics.frameGaps.length < 100) {
+                  diagnostics.frameGaps.push({
+                    time: Number(timestamp.toFixed(2)),
+                    gapMs: Number(gap.toFixed(2)),
+                    missedFrameEstimate: Math.max(1, Math.round(gap / 16.67) - 1),
+                  });
+                }
+              }
+              diagnostics.previousFrameTime = timestamp;
+            } else {
+              diagnostics.previousFrameTime = null;
+            }
+
+            diagnostics.frameRequestId = window.requestAnimationFrame(recordFrame);
+          };
+
+          document.addEventListener('visibilitychange', () => {
+            diagnostics.previousFrameTime = null;
+          });
+          diagnostics.frameRequestId = window.requestAnimationFrame(recordFrame);
+        }
+
+        diagnostics.supported = diagnostics.longTaskSupported || diagnostics.frameMonitorSupported;
+        if (!diagnostics.supported && !diagnostics.error) {
+          diagnostics.error = 'Neither Long Tasks API nor requestAnimationFrame is available.';
         }
       }
     </script>
