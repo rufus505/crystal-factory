@@ -7,7 +7,7 @@ import {
   getCrystalStage, getUnlockedBadgeIds,
 } from './game/systems/game-rules.js';
 import { createGameConfig } from './game/config/game-config.js';
-import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS } from './game/config/game-data.js';
+import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS, PRESTIGE_UPGRADE_DEFINITIONS } from './game/config/game-data.js';
 import {
   DAILY_MISSION_DEFINITIONS,
   DAILY_ALL_CLEAR_REWARD,
@@ -43,12 +43,7 @@ const TUTORIAL_STEPS = [
   { target: 'pickaxe', titleJa: '採掘道具を強化しよう', titleEn: 'UPGRADE YOUR PICKAXE', descJa: '右下の採掘強化を購入して、クリックの採掘力を上げよう。', descEn: 'Buy the Pickaxe upgrade to increase manual mining power.' },
   { target: 'minerUpgrade', titleJa: '自動生産を強化しよう', titleEn: 'BOOST PRODUCTION', descJa: '最後に自動生産強化を購入して、工場を成長させよう。', descEn: 'Buy the production upgrade to make your factory more efficient.' },
 ];
-const PRESTIGE_UPGRADE_DEFINITIONS = [
-  { id: 'resonance', cost: 1, requires: [], nameJa: '共鳴核', nameEn: 'RESONANCE CORE', descJa: 'クリック威力と自動生産をそれぞれ10%強化', descEn: 'Increase click power and automatic production by 10%.', click: 0.10, production: 0.10 },
-  { id: 'precision', cost: 1, requires: ['resonance'], nameJa: '精密採掘', nameEn: 'PRECISION MINING', descJa: 'クリック採掘の威力を25%強化', descEn: 'Increase manual mining power by 25%.', click: 0.25, production: 0 },
-  { id: 'automation', cost: 1, requires: ['resonance'], nameJa: '自律機構', nameEn: 'AUTONOMOUS ENGINE', descJa: '自動生産量を25%強化', descEn: 'Increase automatic production by 25%.', click: 0, production: 0.25 },
-  { id: 'singularity', cost: 2, requires: ['precision', 'automation'], nameJa: '特異点', nameEn: 'SINGULARITY', descJa: 'クリック威力と自動生産をさらに25%強化', descEn: 'Further increase click power and automatic production by 25%.', click: 0.25, production: 0.25 },
-];
+
 
 export function startGame(Phaser) {
 performance.mark('cf:startGame-enter');
