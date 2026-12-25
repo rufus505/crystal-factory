@@ -1,13 +1,15 @@
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
 import { ensureAudioContext, startBgm, stopBgm, setBgmEnabled, setBgmVolume, playSound } from './game/systems/audio.js';
 import { getSaveChecksum, parseAndValidateSave, applySave, loadGameState, saveGameState } from './game/systems/save.js';
+import { getPrestigeRequirement, getPrestigeMultipliers, getBaseProductionPerSecond, getActiveBoostMultiplier, getProductionPerSecond, getBoostRemaining } from './game/systems/economy.js';
+import { updateResourceDisplay, updateShopUI } from './game/ui/shop.js';
 import {
-  calculatePurchaseCosts, purchaseBalance, calculateProductionPerSecond,
+  calculatePurchaseCosts, purchaseBalance,
   canUnlockSkill, createPrestigeResetState,
   getCrystalStage, getUnlockedBadgeIds,
 } from './game/systems/game-rules.js';
 import { createGameConfig } from './game/config/game-config.js';
-import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS, PRESTIGE_UPGRADE_DEFINITIONS } from './game/config/game-data.js';
+import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS, PRESTIGE_UPGRADE_DEFINITIONS, PRESTIGE_UNLOCK_LIFETIME_CRYSTALS } from './game/config/game-data.js';
 import {
   DAILY_MISSION_DEFINITIONS,
   DAILY_ALL_CLEAR_REWARD,
@@ -34,9 +36,6 @@ const PLAYER_AVATARS = [
   { id:'crystal-prism', tier:'legendary', cost:1500, color:'#e78bd9', light:'#fff0ff', nameJa:'七彩の結晶', nameEn:'PRISM CRYSTAL' },
 ];
 const PLAYER_AVATAR_PROFILE_KEY = 'crystal-factory-player-avatar-profile-v1';
-const PRESTIGE_REQUIREMENTS = [50_000_000, 100_000_000, 250_000_000, 300_000_000];
-const PRESTIGE_INCREMENT_AFTER_FOURTH = 50_000_000;
-const PRESTIGE_UNLOCK_LIFETIME_CRYSTALS = 50_000;
 const TUTORIAL_STEPS = [
   { target: 'crystal', titleJa: 'クリスタルを採掘しよう', titleEn: 'MINE CRYSTALS', descJa: '中央のクリスタルをクリックして、クリスタルを集めよう。', descEn: 'Click the crystal in the center to collect crystals.' },
   { target: 'autoMiner', titleJa: '自動採掘を購入しよう', titleEn: 'BUY AN AUTO MINER', descJa: '必要な数を集めたら、左下の自動採掘施設を購入しよう。', descEn: 'Collect enough crystals, then buy the Auto Miner.' },
@@ -491,27 +490,11 @@ class GameScene extends Phaser.Scene {
     return calculatePurchaseCosts(this);
   }
 
-  getPrestigeRequirement() {
-    if (this.prestigeCount < PRESTIGE_REQUIREMENTS.length) {
-      return PRESTIGE_REQUIREMENTS[this.prestigeCount];
-    }
-    return PRESTIGE_REQUIREMENTS[PRESTIGE_REQUIREMENTS.length - 1]
-      + (this.prestigeCount - PRESTIGE_REQUIREMENTS.length + 1) * PRESTIGE_INCREMENT_AFTER_FOURTH;
-  }
+  getPrestigeRequirement() { return getPrestigeRequirement(this.prestigeCount); }
 
-  getPrestigeMultipliers() {
-    return this.prestigeUpgrades.reduce((total, id) => {
-      const upgrade = PRESTIGE_UPGRADE_DEFINITIONS.find((item) => item.id === id);
-      if (!upgrade) return total;
-      total.click += upgrade.click;
-      total.production += upgrade.production;
-      return total;
-    }, { click: 1, production: 1 });
-  }
+  getPrestigeMultipliers() { return getPrestigeMultipliers(this.prestigeUpgrades); }
 
-  getBaseProductionPerSecond() {
-    return calculateProductionPerSecond({ autoMiners: this.autoMiners, minerUpgradeLevel: this.minerUpgradeLevel, prestigeMultiplier: this.getPrestigeMultipliers().production });
-  }
+  getBaseProductionPerSecond() { return getBaseProductionPerSecond({ autoMiners: this.autoMiners, minerUpgradeLevel: this.minerUpgradeLevel, prestigeMultiplier: this.getPrestigeMultipliers().production }); }
 
   buyPrestigeUpgrade(upgradeId) {
     const upgrade = PRESTIGE_UPGRADE_DEFINITIONS.find((item) => item.id === upgradeId);
@@ -547,18 +530,11 @@ class GameScene extends Phaser.Scene {
     return true;
   }
 
-  getActiveBoostMultiplier(type) {
-    const boost = this.activeBoosts?.[type];
-    return boost && boost.endsAt > Date.now() ? 2 : 1;
-  }
+  getActiveBoostMultiplier(type) { return getActiveBoostMultiplier(this.activeBoosts, type); }
 
-  getProductionPerSecond() {
-    return calculateProductionPerSecond({ autoMiners: this.autoMiners, minerUpgradeLevel: this.minerUpgradeLevel, prestigeMultiplier: this.getPrestigeMultipliers().production, boostMultiplier: this.getActiveBoostMultiplier('production') });
-  }
+  getProductionPerSecond() { return getProductionPerSecond({ autoMiners: this.autoMiners, minerUpgradeLevel: this.minerUpgradeLevel, prestigeMultiplier: this.getPrestigeMultipliers().production, boostMultiplier: this.getActiveBoostMultiplier('production') }); }
 
-  getBoostRemaining(type) {
-    return Math.max(0, (this.activeBoosts?.[type]?.endsAt || 0) - Date.now());
-  }
+  getBoostRemaining(type) { return getBoostRemaining(this.activeBoosts, type); }
 
   buyMissionShopItem(itemId) {
     const item = MISSION_SHOP_ITEMS.find((entry) => entry.id === itemId);
@@ -636,9 +612,7 @@ class GameScene extends Phaser.Scene {
     });
   }
 
-  updateResourceDisplay() {
-    this.counter.setText(this.crystals.toLocaleString());
-  }
+  updateResourceDisplay() { return updateResourceDisplay(this); }
 
   createCrystalEffects() {
     const crystal = this.crystalSprite;
@@ -753,57 +727,7 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  updateShopUI() {
-    const costs = this.getCosts();
-    const production = this.getProductionPerSecond();
-    const prestigeMultipliers = this.getPrestigeMultipliers();
-    const ja = this.language === 'ja';
-    const affordability = Object.keys(costs)
-      .map((type) => this.crystals >= costs[type] ? '1' : '0')
-      .join('');
-    const stateSignature = [
-      this.language,
-      this.autoMiners,
-      this.pickaxeLevel,
-      this.minerUpgradeLevel,
-      this.getPrestigeMultipliers().click,
-      this.getPrestigeMultipliers().production,
-      costs.autoMiner,
-      costs.pickaxe,
-      costs.minerUpgrade,
-      production,
-      affordability,
-    ].join('|');
-    if (stateSignature === this.lastShopUiSignature) return;
-    this.lastShopUiSignature = stateSignature;
-
-    const configs = {
-      autoMiner: {
-        title: `${ja ? '自動採掘機' : 'AUTO MINER'} · ${costs.autoMiner.toLocaleString()}`,
-        details: `${ja ? '所持' : 'OWNED'}: ${this.autoMiners} / ${ja ? '購入後' : 'NEXT'}: +${Math.floor((1 + this.minerUpgradeLevel) * prestigeMultipliers.production)} ${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
-      },
-      pickaxe: {
-        title: `${ja ? 'ツルハシ強化' : 'PICKAXE UPGRADE'} · ${costs.pickaxe.toLocaleString()}`,
-        details: `${ja ? 'クリック威力' : 'POWER'}: +${Math.floor((1 + this.pickaxeLevel) * prestigeMultipliers.click)} / ${ja ? '次' : 'NEXT'}: +${Math.floor((2 + this.pickaxeLevel) * prestigeMultipliers.click)} ${ja ? '個' : 'PER CLICK'}`,
-      },
-      minerUpgrade: {
-        title: `${ja ? '採掘機強化' : 'AUTO MINER UPGRADE'} · ${costs.minerUpgrade.toLocaleString()}`,
-        details: `${ja ? '1台あたり' : 'EACH MINER'}: +${Math.floor((1 + this.minerUpgradeLevel) * prestigeMultipliers.production)} / ${ja ? '強化後' : 'AFTER'}: +${Math.floor((2 + this.minerUpgradeLevel) * prestigeMultipliers.production)} ${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
-      },
-    };
-
-    for (const [type, config] of Object.entries(configs)) {
-      const { button, title, details } = this.shopButtons[type];
-      const canAfford = this.crystals >= costs[type];
-      title.setText(config.title);
-      details.setText(config.details);
-      button.setFillStyle(canAfford ? 0x204d70 : 0x18334f);
-      button.setStrokeStyle(2, canAfford ? 0x62c7ec : 0x3b82b8);
-      title.setColor(canAfford ? '#ffffff' : '#c4d3e5');
-    }
-
-    this.productionText?.setText(this.language === 'ja' ? `生産量  +${production} 個 / 秒` : `TOTAL PRODUCTION  +${production} CRYSTALS / SEC`);
-  }
+  updateShopUI() { return updateShopUI(this); }
 
   loadCrystal3D() {
     if (this.crystal3D || this.crystal3DLoadPromise || this.crystal3DLoadCancelled) return;
