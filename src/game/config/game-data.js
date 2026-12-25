@@ -22,4 +22,11 @@ const BADGE_DEFINITIONS = [
   { id: 'legendary-miner', threshold: 50000, icon: '👑', nameJa: '伝説の採掘者', nameEn: 'LEGENDARY MINER', descJa: '累計50,000個のクリスタルを集める', descEn: 'Collect 50,000 crystals in total' },
 ];
 
-export { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS };
+const PRESTIGE_UPGRADE_DEFINITIONS = [
+  { id: 'resonance', cost: 1, requires: [], nameJa: '共鳴核', nameEn: 'RESONANCE CORE', descJa: 'クリック威力と自動生産をそれぞれ10%強化', descEn: 'Increase click power and automatic production by 10%.', click: 0.10, production: 0.10 },
+  { id: 'precision', cost: 1, requires: ['resonance'], nameJa: '精密採掘', nameEn: 'PRECISION MINING', descJa: 'クリック採掘の威力を25%強化', descEn: 'Increase manual mining power by 25%.', click: 0.25, production: 0 },
+  { id: 'automation', cost: 1, requires: ['resonance'], nameJa: '自律機構', nameEn: 'AUTONOMOUS ENGINE', descJa: '自動生産量を25%強化', descEn: 'Increase automatic production by 25%.', click: 0, production: 0.25 },
+  { id: 'singularity', cost: 2, requires: ['precision', 'automation'], nameJa: '特異点', nameEn: 'SINGULARITY', descJa: 'クリック威力と自動生産をさらに25%強化', descEn: 'Further increase manual mining and automatic production by 25%.', click: 0.25, production: 0.25 },
+];
+
+export { PRESTIGE_UPGRADE_DEFINITIONS, MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS };
