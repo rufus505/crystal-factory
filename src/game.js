@@ -1,9 +1,10 @@
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
 import { ensureAudioContext, startBgm, stopBgm, setBgmEnabled, setBgmVolume, playSound } from './game/systems/audio.js';
+import { getSaveChecksum, parseAndValidateSave, applySave, loadGameState, saveGameState } from './game/systems/save.js';
 import {
   calculatePurchaseCosts, purchaseBalance, calculateProductionPerSecond,
-  calculateOfflineReward, canUnlockSkill, createPrestigeResetState,
-  recoverSave, migrateSaveData, getCrystalStage, getUnlockedBadgeIds,
+  canUnlockSkill, createPrestigeResetState,
+  getCrystalStage, getUnlockedBadgeIds,
 } from './game/systems/game-rules.js';
 import { createGameConfig } from './game/config/game-config.js';
 import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS } from './game/config/game-data.js';
@@ -351,189 +352,15 @@ class GameScene extends Phaser.Scene {
     if (this.offlineElapsedSeconds > 0) this.showOfflineReward();
   }
 
-  getSaveChecksum(save) {
-    // A lightweight corruption check, not a cryptographic anti-cheat signature.
-    const payload = JSON.stringify({
-      version: save.version,
-      revision: save.revision,
-      crystals: save.crystals,
-      autoMiners: save.autoMiners,
-      pickaxeLevel: save.pickaxeLevel,
-      minerUpgradeLevel: save.minerUpgradeLevel,
-      lastPlayedAt: save.lastPlayedAt,
-      offlineProductionPerSecond: save.offlineProductionPerSecond,
-      savedAt: save.savedAt,
-      stats: save.stats,
-      ...(save.version >= 7 ? { dailyMissions: save.dailyMissions } : {}),
-      ...(save.version >= 8 ? { missionPoints: save.missionPoints, purchasedMissionBadges: save.purchasedMissionBadges, activeBoosts: save.activeBoosts } : {}),
-      ...(save.version >= 9 ? { prestigeCount: save.prestigeCount, prestigePoints: save.prestigePoints, prestigeUpgrades: save.prestigeUpgrades } : {}),
-    });
-    let hash = 0x811c9dc5;
-    for (let index = 0; index < payload.length; index += 1) {
-      hash ^= payload.charCodeAt(index);
-      hash = Math.imul(hash, 0x01000193);
-    }
-    return (hash >>> 0).toString(16).padStart(8, '0');
-  }
+  getSaveChecksum(...args) { return getSaveChecksum(this, ...args); }
 
-  parseAndValidateSave(rawSave) {
-    const save = JSON.parse(rawSave);
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(save?.version)) return null;
+  parseAndValidateSave(...args) { return parseAndValidateSave(this, ...args); }
 
-    const fields = {
-      crystals: Number(save.crystals ?? 0),
-      autoMiners: Number(save.autoMiners ?? 0),
-      legacyCrystalDrills: Number(save.crystalDrills ?? 0),
-      pickaxeLevel: Number(save.pickaxeLevel ?? 0),
-      minerUpgradeLevel: Number(save.minerUpgradeLevel ?? 0),
-    };
-    const limits = {
-      crystals: 1e12,
-      autoMiners: 1e6,
-      legacyCrystalDrills: 1e6,
-      pickaxeLevel: 10000,
-      minerUpgradeLevel: 10000,
-    };
-    if (Object.entries(fields).some(([key, value]) =>
-      !Number.isSafeInteger(value) || value < 0 || value > limits[key]
-    )) return null;
+  applySave(...args) { return applySave(this, ...args); }
 
-    const stats = {};
-    for (const key of Object.keys(this.stats)) {
-      const value = Number(save.stats?.[key] ?? 0);
-      if (!Number.isSafeInteger(value) || value < 0 || value > 1e12) return null;
-      stats[key] = value;
-    }
+  loadGameState(...args) { return loadGameState(this, ...args); }
 
-    if (save.version >= 7 && !isValidDailyMissionState(save.dailyMissions)) return null;
-    if (save.version >= 8) {
-      if (!Number.isSafeInteger(save.missionPoints) || save.missionPoints < 0 || save.missionPoints > 1e9 ||
-          !Array.isArray(save.purchasedMissionBadges) ||
-          save.purchasedMissionBadges.some((id) => !MISSION_SHOP_BADGES.some((badge) => badge.id === id)) ||
-          new Set(save.purchasedMissionBadges).size !== save.purchasedMissionBadges.length ||
-          !save.activeBoosts || typeof save.activeBoosts !== 'object' || Array.isArray(save.activeBoosts)) return null;
-      for (const type of ['click', 'production']) {
-        const boost = save.activeBoosts[type];
-        if (boost !== undefined && (!boost || !Number.isSafeInteger(boost.endsAt) || boost.endsAt < 0)) return null;
-      }
-      if (Object.keys(save.activeBoosts).some((type) => !['click', 'production'].includes(type))) return null;
-    }
-
-    if (save.version >= 9) {
-      if (!Number.isSafeInteger(save.prestigeCount) || save.prestigeCount < 0 || save.prestigeCount > 1e6 ||
-          !Number.isSafeInteger(save.prestigePoints) || save.prestigePoints < 0 || save.prestigePoints > 1e9 ||
-          !Array.isArray(save.prestigeUpgrades) ||
-          save.prestigeUpgrades.some((id) => !PRESTIGE_UPGRADE_DEFINITIONS.some((item) => item.id === id)) ||
-          new Set(save.prestigeUpgrades).size !== save.prestigeUpgrades.length) return null;
-    }
-
-    if (save.version >= 6) {
-      if (!Number.isSafeInteger(save.revision) || save.revision < 1 ||
-          typeof save.checksum !== 'string' ||
-          this.getSaveChecksum(save) !== save.checksum) return null;
-    }
-
-    const autoMiners = Math.floor(fields.autoMiners + fields.legacyCrystalDrills * 5);
-    if (!Number.isSafeInteger(autoMiners) || autoMiners > 1e6) return null;
-
-    return { ...migrateSaveData(save), fields, stats, autoMiners };
-  }
-
-  applySave(save) {
-    const { fields } = save;
-    this.saveRevision = Number.isSafeInteger(save.revision) ? save.revision : 0;
-    this.crystals = Math.floor(fields.crystals);
-    // Legacy saves: convert each Crystal Drill into five Auto Miners.
-    this.autoMiners = save.autoMiners;
-    this.pickaxeLevel = Math.floor(fields.pickaxeLevel);
-    this.minerUpgradeLevel = Math.floor(fields.minerUpgradeLevel);
-    this.stats = { ...this.stats, ...save.stats };
-    this.dailyMissions = isValidDailyMissionState(save.dailyMissions) ? save.dailyMissions : null;
-    this.missionPoints = save.version >= 8 ? save.missionPoints : 0;
-    this.purchasedMissionBadges = save.version >= 8 ? [...save.purchasedMissionBadges] : [];
-    this.activeBoosts = save.version >= 8 ? { ...save.activeBoosts } : {};
-    this.prestigeCount = save.version >= 9 ? save.prestigeCount : 0;
-    this.prestigePoints = save.version >= 9 ? save.prestigePoints : 0;
-    this.prestigeUpgrades = save.version >= 9 ? [...save.prestigeUpgrades] : [];
-
-    const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
-    const currentProduction = this.getBaseProductionPerSecond();
-    const savedProduction = Number(save.offlineProductionPerSecond ?? currentProduction);
-    if (Number.isFinite(savedAt) && savedAt > 0 &&
-        Number.isFinite(savedProduction) && savedProduction >= 0) {
-      const elapsed = Math.max(0, Math.floor((Date.now() - savedAt) / 1000));
-      this.offlineElapsedSeconds = Math.min(elapsed, 24 * 60 * 60);
-      // Never let a stale or edited save claim a production rate above the owned facilities.
-      this.offlineProductionPerSecond = Math.min(savedProduction, currentProduction);
-      this.pendingOfflineSavedAt = savedAt;
-      this.offlineReward = calculateOfflineReward(this.offlineElapsedSeconds, this.offlineProductionPerSecond);
-      this.isOfflineRewardPending = this.offlineElapsedSeconds > 0;
-    }
-  }
-
-  loadGameState() {
-    try {
-      const primaryRaw = window.localStorage.getItem(this.saveKey);
-      const backupRaw = window.localStorage.getItem(this.backupSaveKey);
-      this.hasStoredSave = Boolean(primaryRaw || backupRaw);
-      const recovery = recoverSave(primaryRaw, backupRaw, (raw) => this.parseAndValidateSave(raw));
-      const save = recovery.save;
-      this.saveRecovered = recovery.recovered;
-      this.saveAvailable = recovery.available;
-
-      if (!save) return;
-
-      this.applySave(save);
-      this.hasContinueData = true;
-    } catch (error) {
-      this.saveAvailable = false;
-    }
-  }
-
-  saveGameState() {
-    try {
-      const savedAt = this.isOfflineRewardPending && this.pendingOfflineSavedAt
-        ? this.pendingOfflineSavedAt
-        : Date.now();
-      const savedProduction = this.isOfflineRewardPending
-        ? this.offlineProductionPerSecond
-        : this.getBaseProductionPerSecond();
-      const previousRaw = window.localStorage.getItem(this.saveKey);
-      const save = {
-        version: 9,
-        revision: (this.saveRevision || 0) + 1,
-        crystals: this.crystals,
-        autoMiners: this.autoMiners,
-        pickaxeLevel: this.pickaxeLevel,
-        minerUpgradeLevel: this.minerUpgradeLevel,
-        lastPlayedAt: savedAt,
-        offlineProductionPerSecond: savedProduction,
-        savedAt,
-        stats: this.stats,
-        dailyMissions: this.dailyMissions || createDailyMissionState(),
-        missionPoints: this.missionPoints,
-        purchasedMissionBadges: this.purchasedMissionBadges,
-        activeBoosts: this.activeBoosts,
-        prestigeCount: this.prestigeCount,
-        prestigePoints: this.prestigePoints,
-        prestigeUpgrades: this.prestigeUpgrades,
-      };
-      save.checksum = this.getSaveChecksum(save);
-
-      // Keep the last known primary save as a recovery point before replacing it.
-      // When recovering from backup, do not overwrite that good backup with the corrupt primary.
-      if (previousRaw && !this.saveRecovered) {
-        window.localStorage.setItem(this.backupSaveKey, previousRaw);
-      }
-      window.localStorage.setItem(this.saveKey, JSON.stringify(save));
-      this.saveRevision = save.revision;
-      this.saveRecovered = false;
-      this.saveAvailable = true;
-    } catch (error) {
-      this.saveAvailable = false;
-    }
-    this.updateSaveStatus();
-  }
+  saveGameState(...args) { return saveGameState(this, ...args); }
 
   ensureDailyMissionState() {
     const today = getTokyoDateKey();
