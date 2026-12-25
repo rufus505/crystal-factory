@@ -1,4 +1,5 @@
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
+import { ensureAudioContext, startBgm, stopBgm, setBgmEnabled, setBgmVolume, playSound } from './game/systems/audio.js';
 import {
   calculatePurchaseCosts, purchaseBalance, calculateProductionPerSecond,
   calculateOfflineReward, canUnlockSkill, createPrestigeResetState,
@@ -189,225 +190,17 @@ class GameScene extends Phaser.Scene {
     return true;
   }
 
-  ensureAudioContext() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return null;
+  ensureAudioContext(...args) { return ensureAudioContext(this, ...args); }
 
-    this.audioContext ??= new AudioContextClass();
-    if (this.audioContext.state === 'closed') return null;
+  startBgm(...args) { return startBgm(this, ...args); }
 
-    if (!this.audioMasterGain) {
-      this.audioMasterGain = this.audioContext.createGain();
-      this.audioMasterGain.gain.value = 0.8;
-      this.audioMasterGain.connect(this.audioContext.destination);
-    }
+  stopBgm(...args) { return stopBgm(this, ...args); }
 
-    if (this.audioContext.state === 'suspended') {
-      this.audioContext.resume().catch(() => {
-        // Audio is optional; a resume failure must never interrupt gameplay.
-      });
-    }
-    return this.audioContext;
-  }
+  setBgmEnabled(...args) { return setBgmEnabled(this, ...args); }
 
-  startBgm() {
-    if (!this.bgmEnabled || this.bgmNodes.length) return;
-    try {
-      const context = this.ensureAudioContext();
-      if (!context) return;
+  setBgmVolume(...args) { return setBgmVolume(this, ...args); }
 
-      const now = context.currentTime;
-      const master = context.createGain();
-      const filter = context.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(620, now);
-      filter.Q.setValueAtTime(0.65, now);
-      master.gain.setValueAtTime(0.0001, now);
-      master.gain.linearRampToValueAtTime(0.18 * this.bgmVolume, now + 3.5);
-      filter.connect(master);
-      master.connect(context.destination);
-
-      // Evolving Crystal: a calm, original ambient bed that gradually gains detail.
-      const padNotes = [
-        { frequency: 146.83, gain: 0.20, detune: -3 },
-        { frequency: 220.00, gain: 0.14, detune: 2 },
-        { frequency: 293.66, gain: 0.10, detune: -2 },
-        { frequency: 349.23, gain: 0.065, detune: 3 },
-      ];
-      const nodes = [master, filter];
-      for (const note of padNotes) {
-        const oscillator = context.createOscillator();
-        const voiceGain = context.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(note.frequency, now);
-        oscillator.detune.setValueAtTime(note.detune, now);
-        voiceGain.gain.setValueAtTime(note.gain, now);
-        oscillator.connect(voiceGain);
-        voiceGain.connect(filter);
-        oscillator.start(now);
-        nodes.push(oscillator, voiceGain);
-      }
-
-      const lfo = context.createOscillator();
-      const lfoGain = context.createGain();
-      lfo.type = 'sine';
-      lfo.frequency.setValueAtTime(0.028, now);
-      lfoGain.gain.setValueAtTime(220, now);
-      lfo.connect(lfoGain);
-      lfoGain.connect(filter.frequency);
-      lfo.start(now);
-      nodes.push(lfo, lfoGain);
-
-      this.bgmGain = master;
-      this.bgmNodes = nodes;
-      this.bgmStartedAt = now;
-      this.bgmStep = 0;
-
-      const melody = [293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 349.23];
-      const playEvolvingNote = () => {
-        if (!this.audioContext || this.audioContext.state === 'closed' || !this.bgmNodes.length) return;
-        const elapsed = this.audioContext.currentTime - this.bgmStartedAt;
-        const beatNow = this.audioContext.currentTime;
-        const note = melody[this.bgmStep % melody.length];
-        const layers = elapsed >= 36 ? 3 : elapsed >= 18 ? 2 : 1;
-
-        const addTone = (frequency, volume, duration, detune = 0) => {
-          const oscillator = context.createOscillator();
-          const voiceGain = context.createGain();
-          oscillator.type = 'sine';
-          oscillator.frequency.setValueAtTime(frequency, beatNow);
-          oscillator.detune.setValueAtTime(detune, beatNow);
-          voiceGain.gain.setValueAtTime(0.0001, beatNow);
-          voiceGain.gain.linearRampToValueAtTime(volume, beatNow + 0.12);
-          voiceGain.gain.exponentialRampToValueAtTime(0.0001, beatNow + duration);
-          oscillator.connect(voiceGain);
-          voiceGain.connect(filter);
-          oscillator.onended = () => {
-            try { oscillator.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
-            try { voiceGain.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
-            const oscillatorIndex = this.bgmNodes.indexOf(oscillator);
-            if (oscillatorIndex >= 0) this.bgmNodes.splice(oscillatorIndex, 1);
-            const gainIndex = this.bgmNodes.indexOf(voiceGain);
-            if (gainIndex >= 0) this.bgmNodes.splice(gainIndex, 1);
-          };
-          oscillator.start(beatNow);
-          oscillator.stop(beatNow + duration + 0.05);
-          this.bgmNodes.push(oscillator, voiceGain);
-        };
-
-        addTone(note, 0.045 * this.bgmVolume, 2.1);
-        if (layers >= 2 && this.bgmStep % 2 === 0) {
-          addTone(note * 2, 0.022 * this.bgmVolume, 1.6, 2);
-        }
-        if (layers >= 3 && this.bgmStep % 4 === 2) {
-          addTone(melody[(this.bgmStep + 3) % melody.length] * 1.5, 0.014 * this.bgmVolume, 2.8, -3);
-        }
-        this.bgmStep += 1;
-      };
-
-      playEvolvingNote();
-      this.bgmTimer = window.setInterval(playEvolvingNote, 2600);
-    } catch (error) {
-      // Background music is optional and must never interrupt gameplay.
-    }
-  }
-
-  stopBgm() {
-    if (this.bgmTimer !== null) {
-      window.clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
-    if (!this.bgmNodes.length || !this.audioContext || this.audioContext.state === 'closed') return;
-    const now = this.audioContext.currentTime;
-    const nodes = this.bgmNodes;
-    this.bgmNodes = [];
-    this.bgmGain?.gain.cancelScheduledValues(now);
-    this.bgmGain?.gain.setValueAtTime(this.bgmGain.gain.value, now);
-    this.bgmGain?.gain.linearRampToValueAtTime(0.0001, now + 0.35);
-    for (const node of nodes) {
-      if (typeof node.stop === 'function') {
-        try { node.stop(now + 0.4); } catch (error) { /* Already stopped. */ }
-      }
-      if (node !== this.bgmGain) {
-        window.setTimeout(() => {
-          try { node.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
-        }, 500);
-      }
-    }
-    this.bgmGain = null;
-  }
-
-  setBgmEnabled(enabled) {
-    this.bgmEnabled = Boolean(enabled);
-    if (this.bgmEnabled) this.startBgm();
-    else this.stopBgm();
-  }
-
-  setBgmVolume(volume) {
-    this.bgmVolume = Math.min(1, Math.max(0, Number(volume) || 0));
-    if (this.bgmGain && this.audioContext?.state !== 'closed') {
-      const now = this.audioContext.currentTime;
-      this.bgmGain.gain.setTargetAtTime(0.22 * this.bgmVolume, now, 0.08);
-    }
-  }
-
-  playSound(kind = 'mine') {
-    if (!this.soundEnabled) return;
-
-    try {
-      this.ensureAudioContext();
-      if (!this.audioContext || this.audioContext.state === 'closed') return;
-      if (this.audioContext.state === 'suspended') {
-        this.audioContext.resume().catch(() => {
-          // Audio is optional; a resume failure must never interrupt gameplay.
-        });
-      }
-
-      const now = this.audioContext.currentTime;
-
-      // Throttle only repetitive mining sounds; important UI/reward sounds remain responsive.
-      if (kind === 'mine') {
-        const wallNow = performance.now();
-        if (wallNow - this.lastMineSoundAt < this.mineSoundInterval) return;
-        this.lastMineSoundAt = wallNow;
-      }
-
-      // Keep a hard cap on simultaneous voices. Recycle the oldest voice if necessary.
-      if (this.activeSoundVoices.size >= this.maxConcurrentSounds) {
-        const oldestVoice = this.activeSoundVoices.values().next().value;
-        if (oldestVoice) {
-          try { oldestVoice.oscillator.stop(); } catch (error) { /* Already stopped. */ }
-        }
-      }
-
-      const oscillator = this.audioContext.createOscillator();
-      const gain = this.audioContext.createGain();
-      const tones = { mine: [620, 920], buy: [420, 760], reward: [520, 1040], upgrade: [360, 880] };
-      const [start, end] = tones[kind] || tones.mine;
-      const voice = { oscillator, gain };
-      this.activeSoundVoices.add(voice);
-
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(start, now);
-      oscillator.frequency.exponentialRampToValueAtTime(end, now + 0.09);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-      oscillator.connect(gain);
-      gain.connect(this.audioMasterGain);
-
-      oscillator.onended = () => {
-        this.activeSoundVoices.delete(voice);
-        try { oscillator.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
-        try { gain.disconnect(); } catch (error) { /* Ignore cleanup errors. */ }
-      };
-
-      oscillator.start(now);
-      oscillator.stop(now + 0.17);
-    } catch (error) {
-      // Sound failures are non-fatal and must not affect crystal collection or gameplay.
-    }
-  }
+  playSound(...args) { return playSound(this, ...args); }
 
   create() {
     performance.mark('cf:scene-create-start');
