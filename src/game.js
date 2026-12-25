@@ -3,10 +3,11 @@ import { ensureAudioContext, startBgm, stopBgm, setBgmEnabled, setBgmVolume, pla
 import { getSaveChecksum, parseAndValidateSave, applySave, loadGameState, saveGameState } from './game/systems/save.js';
 import { getPrestigeRequirement, getPrestigeMultipliers, getBaseProductionPerSecond, getActiveBoostMultiplier, getProductionPerSecond, getBoostRemaining } from './game/systems/economy.js';
 import { updateResourceDisplay, updateShopUI } from './game/ui/shop.js';
+import { createShopButton, createCrystalEffects, refreshLanguage, checkBadgeUnlocks, updateCrystalEvolution } from './game/ui/scene-ui.js';
 import {
   calculatePurchaseCosts, purchaseBalance,
   canUnlockSkill, createPrestigeResetState,
-  getCrystalStage, getUnlockedBadgeIds,
+  getCrystalStage,
 } from './game/systems/game-rules.js';
 import { createGameConfig } from './game/config/game-config.js';
 import { MISSION_SHOP_ITEMS, MISSION_SHOP_BADGES, CRYSTAL_STAGES, BADGE_DEFINITIONS, PRESTIGE_UPGRADE_DEFINITIONS, PRESTIGE_UNLOCK_LIFETIME_CRYSTALS } from './game/config/game-data.js';
@@ -557,31 +558,7 @@ class GameScene extends Phaser.Scene {
     return true;
   }
 
-  createShopButton(x, y, type, width, height) {
-    const button = this.add.rectangle(x, y, width, height, 0x18334f)
-      .setStrokeStyle(2, 0x3b82b8)
-      .setInteractive({ useHandCursor: true });
-
-    const title = this.add.text(x, y - 10, '', {
-      fontFamily: 'monospace',
-      fontSize: '12px',
-      color: '#e8f6ff',
-      fontStyle: 'bold',
-    }).setOrigin(0.5);
-
-    const details = this.add.text(x, y + 12, '', {
-      fontFamily: 'monospace',
-      fontSize: '9px',
-      color: '#9bb8d9',
-    }).setOrigin(0.5);
-
-    button.on('pointerdown', () => this.purchase(type));
-    title.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.purchase(type));
-    details.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.purchase(type));
-
-    this.shopButtons ??= {};
-    this.shopButtons[type] = { button, title, details };
-  }
+  createShopButton(x, y, type, width, height) { return createShopButton(this, x, y, type, width, height); }
 
   purchase(type) {
     const costs = this.getCosts();
@@ -614,45 +591,15 @@ class GameScene extends Phaser.Scene {
 
   updateResourceDisplay() { return updateResourceDisplay(this); }
 
-  createCrystalEffects() {
-    const crystal = this.crystalSprite;
-    if (!crystal) return;
-    this.tweens.add({ targets: crystal, angle: 2, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  }
+  createCrystalEffects() { return createCrystalEffects(this); }
 
-  refreshLanguage() {
-    const ja = this.language === 'ja';
-    this.storageHeader?.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
-    this.crystalsLabel?.setText(ja ? 'クリスタル' : 'CRYSTALS');
-    this.instructionsText?.setText(ja ? 'クリスタルをクリック / SPACEキーで採掘' : 'CLICK THE CRYSTAL  /  SPACE TO MINE');
-    this.updateSaveStatus();
-    this.updateCrystalEvolution();
-    this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
-    this.updateShopUI();
-  }
+  refreshLanguage() { return refreshLanguage(this); }
 
   getBadges() {
     return BADGE_DEFINITIONS;
   }
 
-  checkBadgeUnlocks() {
-    if (!this.unlockedBadges) this.unlockedBadges = new Set();
-    const ja = this.language === 'ja';
-    for (const badge of this.getBadges()) {
-      if (!getUnlockedBadgeIds(this.stats.crystalsEarned, this.getBadges()).includes(badge.id) || this.unlockedBadges.has(badge.id)) continue;
-      this.unlockedBadges.add(badge.id);
-      this.playSound('reward');
-      const notice = this.add.text(this.scale.width / 2, 188,
-        ja ? `バッジ獲得！  ${badge.nameJa}` : `BADGE UNLOCKED!  ${badge.nameEn}`, {
-          fontFamily: 'monospace', fontSize: '13px', color: '#ffe49a',
-          fontStyle: 'bold', stroke: '#101827', strokeThickness: 4,
-          backgroundColor: '#17283d', padding: { x: 12, y: 8 },
-        }).setOrigin(0.5).setDepth(20);
-      this.tweens.add({ targets: notice, y: 160, alpha: 0, delay: 1800, duration: 650,
-        onComplete: () => notice.destroy() });
-    }
-    if (typeof renderBadges === 'function' && badgesPanel && !badgesPanel.hidden) renderBadges();
-  }
+  checkBadgeUnlocks() { return checkBadgeUnlocks(this, { renderBadges, badgesPanel }); }
 
   getStatistics() {
     const stage = this.getCrystalStageInfo();
@@ -675,57 +622,7 @@ class GameScene extends Phaser.Scene {
     return `crystal-${this.getCrystalStageInfo().key}`;
   }
 
-  updateCrystalEvolution() {
-    const stages = this.getCrystalStages();
-    const stage = this.getCrystalStageInfo();
-    const stageIndex = stages.findIndex((item) => item.key === stage.key);
-    const changed = this.currentCrystalStage !== -1 && this.currentCrystalStage !== stageIndex;
-    const ja = this.language === 'ja';
-    if (this.currentCrystalStage === stageIndex && this.currentCrystalLanguage === this.language) return;
-    this.currentCrystalStage = stageIndex;
-    this.currentCrystalLanguage = this.language;
-    this.crystal3D?.setStage(stage.key);
-
-    if (this.crystalSprite && this.crystalSprite.texture.key !== this.getCrystalTextureKey()) {
-      this.createCrystalTexture(stage.key);
-      this.crystalSprite.setTexture(this.getCrystalTextureKey());
-    }
-
-    const nextStage = stages[stageIndex + 1];
-    const label = nextStage
-      ? (ja
-        ? `結晶進化 · ${stage.nameJa}  /  次: ${nextStage.threshold.toLocaleString()}`
-        : `CRYSTAL EVOLUTION · ${stage.nameEn}  /  NEXT: ${nextStage.threshold.toLocaleString()}`)
-      : (ja ? `結晶進化 · ${stage.nameJa}  /  MAX` : `CRYSTAL EVOLUTION · ${stage.nameEn}  /  MAX`);
-    this.evolutionText?.setText(label);
-
-    if (changed && this.crystalSprite) {
-      this.crystal3D?.pulse();
-      this.playSound('upgrade');
-      this.tweens.add({
-        targets: this.crystalSprite,
-        scaleX: 1.04,
-        scaleY: 1.04,
-        duration: 180,
-        yoyo: true,
-        ease: 'Back.easeOut',
-      });
-      for (let i = 0; i < 12; i += 1) {
-        const spark = this.add.circle(this.crystalSprite.x, this.crystalSprite.y, Phaser.Math.Between(2, 4), 0xe8f6ff).setDepth(6);
-        const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
-        const distance = Phaser.Math.Between(36, 76);
-        this.tweens.add({
-          targets: spark,
-          x: this.crystalSprite.x + Math.cos(angle) * distance,
-          y: this.crystalSprite.y + Math.sin(angle) * distance,
-          alpha: 0,
-          scale: 0.2,
-          duration: 520,
-          onComplete: () => spark.destroy(),
-        });
-      }
-    }
-  }
+  updateCrystalEvolution() { return updateCrystalEvolution(this, Phaser); }
 
   updateShopUI() { return updateShopUI(this); }
 
