@@ -2,7 +2,7 @@ import { calculateOfflineReward, recoverSave, migrateSaveData, MAX_OFFLINE_SECON
 import { MISSION_SHOP_BADGES } from '../config/game-data.js';
 import { isValidDailyMissionState, createDailyMissionState } from '../../daily-missions.js';
 
-export function getSaveChecksum(scene, save) {
+export function getSaveChecksum(save) {
     // A lightweight corruption check, not a cryptographic anti-cheat signature.
     const payload = JSON.stringify({
       version: save.version,
