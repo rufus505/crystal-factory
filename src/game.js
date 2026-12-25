@@ -352,7 +352,7 @@ class GameScene extends Phaser.Scene {
     if (this.offlineElapsedSeconds > 0) this.showOfflineReward();
   }
 
-  getSaveChecksum(...args) { return getSaveChecksum(this, ...args); }
+  getSaveChecksum(...args) { return getSaveChecksum(...args); }
 
   parseAndValidateSave(...args) { return parseAndValidateSave(this, ...args); }
 
