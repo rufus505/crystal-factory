@@ -612,9 +612,7 @@ class GameScene extends Phaser.Scene {
     });
   }
 
-  updateResourceDisplay() {
-    this.counter.setText(this.crystals.toLocaleString());
-  }
+  updateResourceDisplay() { return updateResourceDisplay(this); }
 
   createCrystalEffects() {
     const crystal = this.crystalSprite;
@@ -626,7 +624,8 @@ class GameScene extends Phaser.Scene {
     const ja = this.language === 'ja';
     this.storageHeader?.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
     this.crystalsLabel?.setText(ja ? 'クリスタル' : 'CRYSTALS');
-    this.instructionsText?.setTex  updateResourceDisplay() { return updateResourceDisplay(this); }eSaveStatus();
+    this.instructionsText?.setText(ja ? 'クリスタルをクリック / SPACEキーで採掘' : 'CLICK THE CRYSTAL  /  SPACE TO MINE');
+    this.updateSaveStatus();
     this.updateCrystalEvolution();
     this.productionText?.setText(ja ? `生産量  +${this.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${this.getProductionPerSecond()} CRYSTALS / SEC`);
     this.updateShopUI();
@@ -728,21 +727,21 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  updateShopUI() {
-    const costs = this.getCosts();
-    const production = this.getProductionPerSecond();
-    const prestigeMultipliers = this.getPrestigeMultipliers();
-    const ja = this.language === 'ja';
-    const affordability = Object.keys(costs)
-      .map((type) => this.crystals >= costs[type] ? '1' : '0')
-      .join('');
-    const stateSignature = [
-      this.language,
-      this.autoMiners,
-      this.pickaxeLevel,
-      this.minerUpgradeLevel,
-      this.getPrestigeMultipliers().click,
-      this.getPrestigeMu  updateShopUI() { return updateShopUI(this); } this.crystal3D = createCrystal3D(this);
+  updateShopUI() { return updateShopUI(this); }
+
+  loadCrystal3D() {
+    if (this.crystal3D || this.crystal3DLoadPromise || this.crystal3DLoadCancelled) return;
+
+    const crystal = this.crystalSprite;
+    if (!crystal || !crystal.active) return;
+
+    this.crystal3DLoadPromise = import('./game/systems/crystal-3d.js')
+      .then(({ createCrystal3D }) => {
+        // A scene can be shut down or restarted while the chunk is downloading.
+        // Never attach a renderer to a stale scene instance.
+        if (this.crystal3DLoadCancelled || !crystal.active) return;
+
+        this.crystal3D = createCrystal3D(this);
         crystal.setAlpha(this.crystal3D ? 0 : 1);
         this.updateCrystalEvolution();
       })
