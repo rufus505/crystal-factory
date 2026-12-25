@@ -148,13 +148,13 @@ export function stopBgm(scene) {
     scene.bgmGain = null;
   }
 
-setBgmEnabled(enabled) {
+export function setBgmEnabled(scene, enabled) {
     scene.bgmEnabled = Boolean(enabled);
     if (scene.bgmEnabled) startBgm(scene);
     else stopBgm(scene);
   }
 
-export function setBgmVolume(scene) {
+export function setBgmVolume(scene, volume) {
     scene.bgmVolume = Math.min(1, Math.max(0, Number(volume) || 0));
     if (scene.bgmGain && scene.audioContext?.state !== 'closed') {
       const now = scene.audioContext.currentTime;
@@ -162,7 +162,7 @@ export function setBgmVolume(scene) {
     }
   }
 
-playSound(kind = 'mine') {
+export function playSound(scene, kind = 'mine') {
     if (!scene.soundEnabled) return;
 
     try {
