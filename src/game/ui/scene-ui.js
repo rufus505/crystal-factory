@@ -1,6 +1,6 @@
 import { getUnlockedBadgeIds } from '../systems/game-rules.js';
 
-export function createShopButton(scene, x, y, type, width, height) {createShopButton(x, y, type, width, height) {
+export function createShopButton(scene, x, y, type, width, height) {
     const button = scene.add.rectangle(x, y, width, height, 0x18334f)
       .setStrokeStyle(2, 0x3b82b8)
       .setInteractive({ useHandCursor: true });
@@ -26,13 +26,13 @@ export function createShopButton(scene, x, y, type, width, height) {createShopBu
     scene.shopButtons[type] = { button, title, details };
   }
 
-export function createCrystalEffects(scene) {createCrystalEffects() {
+export function createCrystalEffects(scene) {
     const crystal = scene.crystalSprite;
     if (!crystal) return;
     scene.tweens.add({ targets: crystal, angle: 2, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
-export function refreshLanguage(scene) {refreshLanguage() {
+export function refreshLanguage(scene) {
     const ja = scene.language === 'ja';
     scene.storageHeader?.setText(ja ? 'クリスタル保管庫' : 'CRYSTAL STORAGE');
     scene.crystalsLabel?.setText(ja ? 'クリスタル' : 'CRYSTALS');
@@ -43,7 +43,7 @@ export function refreshLanguage(scene) {refreshLanguage() {
     scene.updateShopUI();
   }
 
-export function checkBadgeUnlocks(scene, { renderBadges, badgesPanel }) {checkBadgeUnlocks() {
+export function checkBadgeUnlocks(scene, { renderBadges, badgesPanel }) {
     if (!scene.unlockedBadges) scene.unlockedBadges = new Set();
     const ja = scene.language === 'ja';
     const unlockedBadgeIds = new Set(getUnlockedBadgeIds(scene.stats.crystalsEarned, scene.getBadges()));
@@ -63,7 +63,7 @@ export function checkBadgeUnlocks(scene, { renderBadges, badgesPanel }) {checkBa
     if (typeof renderBadges === 'function' && badgesPanel && !badgesPanel.hidden) renderBadges();
   }
 
-export function updateCrystalEvolution(scene, Phaser) {updateCrystalEvolution() {
+export function updateCrystalEvolution(scene, Phaser) {
     const stages = scene.getCrystalStages();
     const stage = scene.getCrystalStageInfo();
     const stageIndex = stages.findIndex((item) => item.key === stage.key);
