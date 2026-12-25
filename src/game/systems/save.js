@@ -1,5 +1,5 @@
 import { calculateOfflineReward, recoverSave, migrateSaveData, MAX_OFFLINE_SECONDS, SAVE_VERSION } from './game-rules.js';
-import { MISSION_SHOP_BADGES } from '../config/game-data.js';
+import { MISSION_SHOP_BADGES, PRESTIGE_UPGRADE_DEFINITIONS } from '../config/game-data.js';
 import { isValidDailyMissionState, createDailyMissionState } from '../../daily-missions.js';
 
 export function getSaveChecksum(save) {
