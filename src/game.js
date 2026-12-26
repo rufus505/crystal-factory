@@ -1,3 +1,4 @@
+import { formatCompactNumber } from './format-number.js';
 import { createCrystalTexture } from './game/systems/crystal-textures.js';
 import { ensureAudioContext, startBgm, stopBgm, setBgmEnabled, setBgmVolume, playSound } from './game/systems/audio.js';
 import { getSaveChecksum, parseAndValidateSave, applySave, loadGameState, saveGameState } from './game/systems/save.js';
@@ -1102,16 +1103,16 @@ function renderPrestigePanel() {
   prestigeSummary.textContent = ja
     ? `転生回数：${activeScene.prestigeCount}回 · 永続ポイント：${activeScene.prestigePoints} pt`
     : `REBIRTHS: ${activeScene.prestigeCount} · PRESTIGE POINTS: ${activeScene.prestigePoints}`;
-  prestigeBalance.textContent = ja ? `現在のクリスタル：${balance.toLocaleString()}` : `CURRENT CRYSTALS: ${balance.toLocaleString()}`;
+  prestigeBalance.textContent = ja ? `現在のクリスタル：${formatCompactNumber(balance)}` : `CURRENT CRYSTALS: ${formatCompactNumber(balance)}`;
   prestigeRequirement.textContent = ja ? `次の転生条件：${requirement.toLocaleString()} クリスタル` : `NEXT REBIRTH: ${requirement.toLocaleString()} CRYSTALS`;
   prestigeProgress.style.width = `${progress}%`;
   prestigeNext.textContent = ja
-    ? `進捗：${progress.toFixed(1)}% · 転生後の残高：${Math.max(0, balance - requirement).toLocaleString()}`
-    : `PROGRESS: ${progress.toFixed(1)}% · CARRYOVER: ${Math.max(0, balance - requirement).toLocaleString()}`;
+    ? `進捗：${progress.toFixed(1)}% · 転生後の残高：${formatCompactNumber(Math.max(0, balance - requirement))}`
+    : `PROGRESS: ${progress.toFixed(1)}% · CARRYOVER: ${formatCompactNumber(Math.max(0, balance - requirement))}`;
   prestigeReset.disabled = balance < requirement;
   prestigeReset.textContent = balance >= requirement
     ? (ja ? '転生を実行する（+1 永続ポイント）' : 'REBIRTH NOW (+1 PRESTIGE POINT)')
-    : (ja ? `あと ${(requirement - balance).toLocaleString()} 個で転生可能` : `${(requirement - balance).toLocaleString()} MORE CRYSTALS REQUIRED`);
+    : (ja ? `あと ${formatCompactNumber(requirement - balance)} 個で転生可能` : `${formatCompactNumber(requirement - balance)} MORE CRYSTALS REQUIRED`);
   document.querySelector('#prestige-title').textContent = ja ? '転生システム' : 'PRESTIGE SYSTEM';
   document.querySelector('#prestige-tree-title').textContent = ja ? '永続強化スキルツリー' : 'PERMANENT SKILL TREE';
   document.querySelector('#prestige-tree-description').textContent = ja
@@ -1208,8 +1209,8 @@ prestigePanel.addEventListener('click', (event) => {
 prestigeReset.addEventListener('click', () => {
   if (!activeScene || activeScene.crystals < activeScene.getPrestigeRequirement()) return;
   const ja = getPreferredLanguage() === 'ja';
-  const requirement = activeScene.getPrestigeRequirement().toLocaleString();
-  const carryover = (activeScene.crystals - activeScene.getPrestigeRequirement()).toLocaleString();
+  const requirement = formatCompactNumber(activeScene.getPrestigeRequirement());
+  const carryover = formatCompactNumber(activeScene.crystals - activeScene.getPrestigeRequirement());
   const message = ja
     ? `転生を実行しますか？\n\n必要数：${requirement}\n転生後のクリスタル：${carryover}\n永続ポイント：+1\n\n施設・通常強化・ミッションポイント・一時ブーストはリセットされます。`
     : `Start rebirth?\n\nCost: ${requirement}\nCrystal carryover: ${carryover}\nPrestige points: +1\n\nFacilities, normal upgrades, mission points and temporary boosts will reset.`;
@@ -1386,7 +1387,7 @@ function updatePlayerOverview() {
   document.querySelector('#player-rank').textContent = ja ? 'FACTORY EXPLORER' : 'FACTORY EXPLORER';
   document.querySelector('#player-level').textContent = ja ? 'ローカルセーブ' : 'LOCAL SAVE';
   document.querySelector('#player-metric-crystals-label').textContent = ja ? '累計獲得クリスタル' : 'LIFETIME CRYSTALS';
-  document.querySelector('#player-metric-crystals').textContent = data.crystalsEarned.toLocaleString();
+  document.querySelector('#player-metric-crystals').textContent = formatCompactNumber(data.crystalsEarned);
   document.querySelector('#player-metric-prestige-label').textContent = ja ? '転生回数' : 'PRESTIGE COUNT';
   document.querySelector('#player-metric-prestige').textContent = ja ? `${activeScene.prestigeCount} 回` : String(activeScene.prestigeCount);
   document.querySelector('#player-metric-time-label').textContent = ja ? 'プレイ時間' : 'PLAY TIME';
