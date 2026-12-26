@@ -1104,7 +1104,7 @@ function renderPrestigePanel() {
     ? `転生回数：${activeScene.prestigeCount}回 · 永続ポイント：${activeScene.prestigePoints} pt`
     : `REBIRTHS: ${activeScene.prestigeCount} · PRESTIGE POINTS: ${activeScene.prestigePoints}`;
   prestigeBalance.textContent = ja ? `現在のクリスタル：${formatCompactNumber(balance)}` : `CURRENT CRYSTALS: ${formatCompactNumber(balance)}`;
-  prestigeRequirement.textContent = ja ? `次の転生条件：${formatCompactNumber(requirement)} クリスタル` : `NEXT REBIRTH: ${requirement.toLocaleString()} CRYSTALS`;
+  prestigeRequirement.textContent = ja ? `次の転生条件：${formatCompactNumber(requirement)} クリスタル` : `NEXT REBIRTH: ${formatCompactNumber(requirement)} CRYSTALS`;
   prestigeProgress.style.width = `${progress}%`;
   prestigeNext.textContent = ja
     ? `進捗：${progress.toFixed(1)}% · 転生後の残高：${formatCompactNumber(Math.max(0, balance - requirement))}`
