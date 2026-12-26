@@ -22,7 +22,7 @@ export function formatCompactNumber(value) {
 
   let tier = Math.floor(Math.log10(absolute) / 3);
   if (tier >= SUFFIXES.length) {
-    return sign + trimDecimal(absolute.toExponential(2));
+    return sign + Number(absolute.toExponential(2)).toString();
   }
 
   let scaled = absolute / (1_000 ** tier);
