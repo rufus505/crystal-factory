@@ -40,7 +40,7 @@ export function refreshLanguage(scene) {
     scene.instructionsText?.setText(ja ? 'クリスタルをクリック / SPACEキーで採掘' : 'CLICK THE CRYSTAL  /  SPACE TO MINE');
     scene.updateSaveStatus();
     scene.updateCrystalEvolution();
-    scene.productionText?.setText(ja ? `生産量  +${scene.getProductionPerSecond()} 個 / 秒` : `TOTAL PRODUCTION  +${scene.getProductionPerSecond()} CRYSTALS / SEC`);
+    scene.productionText?.setText(ja ? `生産量  +${formatCompactNumber(scene.getProductionPerSecond())} 個 / 秒` : `TOTAL PRODUCTION  +${formatCompactNumber(scene.getProductionPerSecond())} CRYSTALS / SEC`);
     scene.updateShopUI();
   }
 
