@@ -36,7 +36,7 @@ export function showOfflineReward(scene, leaderboardClient) {
         fontFamily: 'monospace', fontSize: '14px', color: '#c4d8ed',
       }).setOrigin(0.5).setDepth(102);
     const rate = scene.add.text(width / 2, height / 2 - 10,
-      `${ja ? '生産量' : 'PRODUCTION'}  +${scene.offlineProductionPerSecond} / ${ja ? '秒' : 'SEC'}`, {
+      `${ja ? '生産量' : 'PRODUCTION'}  +${formatCompactNumber(scene.offlineProductionPerSecond)} / ${ja ? '秒' : 'SEC'}`, {
         fontFamily: 'monospace', fontSize: '12px', color: '#83b8d9',
       }).setOrigin(0.5).setDepth(102);
     const reward = scene.add.text(width / 2, height / 2 + 42,
