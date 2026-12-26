@@ -1,7 +1,7 @@
 const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
 
 function trimDecimal(value) {
-  return value.toFixed(2).replace(/\.0+$|(?<=\.[0-9]*?)0+$/g, '').replace(/\.$/, '');
+  return Number(value.toFixed(2)).toString();
 }
 
 /**
@@ -36,7 +36,7 @@ export function formatCompactNumber(value) {
   }
 
   if (tier >= SUFFIXES.length) {
-    return sign + trimDecimal(absolute.toExponential(2));
+    return sign + Number(absolute.toExponential(2)).toString();
   }
 
   return sign + trimDecimal(scaled) + SUFFIXES[tier];
