@@ -1,3 +1,5 @@
+import { formatCompactNumber } from './format-number.js';
+
 const SUPABASE_URL = 'https://hprfqlgbcnothpuroltd.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_1tmbh2Ofk7-9qGiC9iqfRA_aj4IY-zr';
 const FUNCTION_URL = SUPABASE_URL + '/functions/v1/leaderboard';
@@ -210,7 +212,7 @@ export function createLeaderboardClient() {
         name.textContent = entry.playerName + (entry.isYou ? (ja ? '（あなた）' : ' (You)') : '');
         const score = document.createElement('strong');
         score.className = 'leaderboard-score';
-        score.textContent = Number(entry.totalCrystals).toLocaleString();
+        score.textContent = formatCompactNumber(Number(entry.totalCrystals));
         row.append(rank, name, score);
         leaderboardContent.append(row);
       });
@@ -222,7 +224,7 @@ export function createLeaderboardClient() {
     ownLabel.textContent = ja ? 'あなたの順位' : 'YOUR RANK';
     const ownValue = document.createElement('strong');
     if (data.self) {
-      ownValue.textContent = '#' + data.self.rank + ' · ' + Number(data.self.totalCrystals).toLocaleString();
+      ownValue.textContent = '#' + data.self.rank + ' · ' + formatCompactNumber(Number(data.self.totalCrystals));
     } else {
       ownValue.textContent = ja ? '未登録' : 'Not registered';
     }

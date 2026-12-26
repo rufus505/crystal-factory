@@ -1,3 +1,5 @@
+import { formatCompactNumber } from '../../format-number.js';
+
 export function formatOfflineDuration(totalSeconds) {
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -38,7 +40,7 @@ export function showOfflineReward(scene, leaderboardClient) {
         fontFamily: 'monospace', fontSize: '12px', color: '#83b8d9',
       }).setOrigin(0.5).setDepth(102);
     const reward = scene.add.text(width / 2, height / 2 + 42,
-      `+${scene.offlineReward.toLocaleString()} ${ja ? 'クリスタル' : 'CRYSTALS'}`, {
+      `+${formatCompactNumber(scene.offlineReward)} ${ja ? 'クリスタル' : 'CRYSTALS'}`, {
         fontFamily: 'monospace', fontSize: '25px', color: '#8bdcff', fontStyle: 'bold',
       }).setOrigin(0.5).setDepth(102);
     const button = scene.add.rectangle(width / 2, height / 2 + 112, 230, 44, 0x23577b)

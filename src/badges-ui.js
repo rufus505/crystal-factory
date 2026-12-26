@@ -1,3 +1,5 @@
+import { formatCompactNumber } from './format-number.js';
+
 export function renderBadges({ activeScene, worldChampionStatus, getPreferredLanguage, MISSION_SHOP_BADGES, badgesCount, badgesContent }) {
   if (!activeScene || !activeScene.sys.isActive()) return;
   const ja = getPreferredLanguage() === 'ja';
@@ -41,7 +43,7 @@ export function renderBadges({ activeScene, worldChampionStatus, getPreferredLan
         : worldChampionStatus === null
           ? (ja ? 'ランキング確認中' : 'CHECKING RANK')
           : (ja ? '世界ランキング1位で獲得' : 'UNLOCK AT GLOBAL #1'))
-      : `${earned.toLocaleString()} / ${badge.threshold.toLocaleString()} ${ja ? '個' : 'CRYSTALS'}`;
+      : `${formatCompactNumber(earned)} / ${formatCompactNumber(badge.threshold)} ${ja ? '個' : 'CRYSTALS'}`;
     info.append(name, description, requirement);
     card.append(emblem, info);
     badgesContent.append(card);
