@@ -32,7 +32,7 @@ export function updateShopUI(scene) {
     const configs = {
       autoMiner: {
         title: `${ja ? '自動採掘機' : 'AUTO MINER'} · ${formatCompactNumber(costs.autoMiner)}`,
-        details: `${ja ? '所持' : 'OWNED'}: ${scene.autoMiners} / ${ja ? '購入後' : 'NEXT'}: +${Math.floor((1 + scene.minerUpgradeLevel) * prestigeMultipliers.production)} ${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
+        details: `${ja ? '所持' : 'OWNED'}: ${scene.autoMiners} / ${ja ? '購入後' : 'NEXT'}: +${formatCompactNumber(Math.floor((1 + scene.minerUpgradeLevel) * prestigeMultipliers.production))} ${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
       },
       pickaxe: {
         title: `${ja ? 'ツルハシ強化' : 'PICKAXE UPGRADE'} · ${formatCompactNumber(costs.pickaxe)}`,
@@ -40,7 +40,7 @@ export function updateShopUI(scene) {
       },
       minerUpgrade: {
         title: `${ja ? '採掘機強化' : 'AUTO MINER UPGRADE'} · ${formatCompactNumber(costs.minerUpgrade)}`,
-        details: `${ja ? '1台あたり' : 'EACH MINER'}: +${Math.floor((1 + scene.minerUpgradeLevel) * prestigeMultipliers.production)} / ${ja ? '強化後' : 'AFTER'}: +${Math.floor((2 + scene.minerUpgradeLevel) * prestigeMultipliers.production)} ${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
+        details: `${ja ? '1台あたり' : 'EACH MINER'}: +${formatCompactNumber(Math.floor((1 + scene.minerUpgradeLevel) * prestigeMultipliers.production))} / ${ja ? '強化後' : 'AFTER'}: +${formatCompactNumber(Math.floor((2 + scene.minerUpgradeLevel) * prestigeMultipliers.production))} ${ja ? '個/秒' : 'CRYSTALS / SEC'}`,
       },
     };
 
