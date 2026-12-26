@@ -54,6 +54,6 @@ export function updateShopUI(scene) {
       title.setColor(canAfford ? '#ffffff' : '#c4d3e5');
     }
 
-    scene.productionText?.setText(scene.language === 'ja' ? `生産量  +${production} 個 / 秒` : `TOTAL PRODUCTION  +${production} CRYSTALS / SEC`);
+    scene.productionText?.setText(scene.language === 'ja' ? `生産量  +${formatCompactNumber(production)} 個 / 秒` : `TOTAL PRODUCTION  +${formatCompactNumber(production)} CRYSTALS / SEC`);
   }
 
