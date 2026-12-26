@@ -1,4 +1,5 @@
 import { getUnlockedBadgeIds } from '../systems/game-rules.js';
+import { formatCompactNumber } from '../../format-number.js';
 
 export function createShopButton(scene, x, y, type, width, height) {
     const button = scene.add.rectangle(x, y, width, height, 0x18334f)
@@ -82,8 +83,8 @@ export function updateCrystalEvolution(scene, Phaser) {
     const nextStage = stages[stageIndex + 1];
     const label = nextStage
       ? (ja
-        ? `結晶進化 · ${stage.nameJa}  /  次: ${nextStage.threshold.toLocaleString()}`
-        : `CRYSTAL EVOLUTION · ${stage.nameEn}  /  NEXT: ${nextStage.threshold.toLocaleString()}`)
+        ? `結晶進化 · ${stage.nameJa}  /  次: ${formatCompactNumber(nextStage.threshold)}`
+        : `CRYSTAL EVOLUTION · ${stage.nameEn}  /  NEXT: ${formatCompactNumber(nextStage.threshold)}`)
       : (ja ? `結晶進化 · ${stage.nameJa}  /  MAX` : `CRYSTAL EVOLUTION · ${stage.nameEn}  /  MAX`);
     scene.evolutionText?.setText(label);
 
