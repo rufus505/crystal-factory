@@ -247,6 +247,131 @@
         </div>
       </div>
     </main>
+    <script>
+      // Opt-in startup diagnostics. Enabled only with ?cfperf=1.
+      // requestAnimationFrame gaps provide a Safari-compatible signal when
+      // the Long Tasks API is unavailable; they are not an exact TBT measure.
+      if (new URLSearchParams(window.location.search).get('cfperf') === '1') {
+        const diagnostics = {
+          supported: false,
+          longTaskSupported: false,
+          frameMonitorSupported: typeof window.requestAnimationFrame === 'function',
+          longTasks: [],
+          frameGaps: [],
+          phaser: {
+            attached: false,
+            loopStep: { count: 0, totalMs: 0, maxMs: 0, samples: [] },
+            sceneStep: { count: 0, totalMs: 0, maxMs: 0, samples: [] },
+            render: { count: 0, totalMs: 0, maxMs: 0, samples: [] },
+            errors: [],
+            operations: {},
+            timeline: [],
+            inputEvents: { pointerdown: 0, space: 0 },
+          },
+          three: {
+            count: 0,
+            totalMs: 0,
+            maxMs: 0,
+            samples: [],
+            frameGaps: [],
+          },
+          longAnimationFrameSupported: false,
+          longAnimationFrames: [],
+          thresholdMs: 50,
+          error: null,
+          previousFrameTime: null,
+          frameRequestId: null,
+          observer: null,
+          stop() {
+            if (this.frameRequestId !== null) {
+              window.cancelAnimationFrame(this.frameRequestId);
+              this.frameRequestId = null;
+            }
+            this.observer?.disconnect();\n            this.longAnimationFrameObserver?.disconnect();
+            return { longTasks: this.longTasks, frameGaps: this.frameGaps };
+          },
+        };
+        window.__CF_PERF_DIAGNOSTICS__ = diagnostics;
+
+        if ('PerformanceObserver' in window) {
+          const supportedTypes = PerformanceObserver.supportedEntryTypes || [];
+          if (supportedTypes.includes('longtask')) {
+            try {
+              diagnostics.observer = new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                  diagnostics.longTasks.push({
+                    startTime: Number(entry.startTime.toFixed(2)),
+                    duration: Number(entry.duration.toFixed(2)),
+                    name: entry.name,
+                  });
+                }
+              });
+              diagnostics.observer.observe({ type: 'longtask', buffered: true });
+              diagnostics.longTaskSupported = true;
+            } catch (error) {
+              diagnostics.error = String(error);
+            }
+          }
+        }
+
+        // Long Animation Frames can expose browser-side rendering delays
+        // even when the Long Tasks API is unavailable (support varies by browser).
+        if ('PerformanceObserver' in window) {
+          const supportedTypes = PerformanceObserver.supportedEntryTypes || [];
+          if (supportedTypes.includes('long-animation-frame')) {
+            try {
+              diagnostics.longAnimationFrameObserver = new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                  diagnostics.longAnimationFrames.push({
+                    startTime: Number(entry.startTime.toFixed(2)),
+                    duration: Number(entry.duration.toFixed(2)),
+                    blockingDuration: Number(entry.blockingDuration.toFixed(2)),
+                    renderStart: Number(entry.renderStart.toFixed(2)),
+                    styleAndLayoutStart: Number(entry.styleAndLayoutStart.toFixed(2)),
+                  });
+                }
+              });
+              diagnostics.longAnimationFrameObserver.observe({ type: 'long-animation-frame', buffered: true });
+              diagnostics.longAnimationFrameSupported = true;
+            } catch (error) {
+              diagnostics.longAnimationFrameError = String(error);
+            }
+          }
+        }
+
+        if (diagnostics.frameMonitorSupported) {
+          const recordFrame = (timestamp) => {
+            if (document.visibilityState === 'visible') {
+              if (diagnostics.previousFrameTime !== null) {
+                const gap = timestamp - diagnostics.previousFrameTime;
+                if (gap >= diagnostics.thresholdMs && diagnostics.frameGaps.length < 100) {
+                  diagnostics.frameGaps.push({
+                    time: Number(timestamp.toFixed(2)),
+                    gapMs: Number(gap.toFixed(2)),
+                    missedFrameEstimate: Math.max(1, Math.round(gap / 16.67) - 1),
+                  });
+                }
+              }
+              diagnostics.previousFrameTime = timestamp;
+            } else {
+              diagnostics.previousFrameTime = null;
+            }
+
+            diagnostics.frameRequestId = window.requestAnimationFrame(recordFrame);
+          };
+
+          document.addEventListener('visibilitychange', () => {
+            diagnostics.previousFrameTime = null;
+          });
+          diagnostics.frameRequestId = window.requestAnimationFrame(recordFrame);
+        }
+
+        diagnostics.supported = diagnostics.longTaskSupported || diagnostics.frameMonitorSupported;
+        if (!diagnostics.supported && !diagnostics.error) {
+          diagnostics.error = 'Neither Long Tasks API nor requestAnimationFrame is available.';
+        }
+      }
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

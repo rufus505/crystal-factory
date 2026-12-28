@@ -196,6 +196,22 @@ export function createCrystal3D(gameScene) {
     frameId = window.requestAnimationFrame(animate);
     if (!modelReady) return;
 
+    const perf = window.__CF_PERF_DIAGNOSTICS__?.three;
+    const startedAt = perf ? performance.now() : 0;
+    if (perf) {
+      const previous = perf.previousFrameTime;
+      if (previous != null) {
+        const gapMs = now - previous;
+        if (gapMs >= 50 && perf.frameGaps.length < 100) {
+          perf.frameGaps.push({
+            time: Number(now.toFixed(2)),
+            gapMs: Number(gapMs.toFixed(2)),
+          });
+        }
+      }
+      perf.previousFrameTime = now;
+    }
+
     // Rotate continuously around the vertical axis instead of rocking
     // back and forth like a pendulum. One full turn takes about 35 seconds.
     crystalGroup.rotation.z = now * 0.00018;
@@ -211,7 +227,18 @@ export function createCrystal3D(gameScene) {
     }
 
     rimLight.intensity = 15 + (Math.sin(now * 0.0012) + 1) * 2.5;
+    const renderStartedAt = perf ? performance.now() : 0;
     renderer.render(scene, camera);
+    if (perf) {
+      const duration = performance.now() - startedAt;
+      const renderDuration = performance.now() - renderStartedAt;
+      perf.count += 1;
+      perf.totalMs += duration;
+      perf.maxMs = Math.max(perf.maxMs, duration);
+      if (perf.samples.length < 200) perf.samples.push(Number(duration.toFixed(2)));
+      perf.lastRenderMs = Number(renderDuration.toFixed(2));
+      perf.lastFrameTime = Number(now.toFixed(2));
+    }
   }
   function handleVisibilityChange() {
     if (!destroyed && document.visibilityState === 'visible' && !frameId) {
