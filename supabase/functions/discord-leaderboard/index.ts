@@ -46,7 +46,6 @@ async function databaseRequest(path: string, init: RequestInit = {}) {
     ...init,
     headers: {
       apikey: serviceKey,
-      Authorization: "Bearer " + serviceKey,
       ...init.headers,
     },
   });
