@@ -185,6 +185,10 @@ export function saveGameState(scene) {
       scene.saveRevision = save.revision;
       scene.saveRecovered = false;
       scene.saveAvailable = true;
+      // Cloud synchronization is optional and must never interrupt local saving.
+      try { scene.cloudSaveSync?.(save); } catch (error) {
+        console.warn('Cloud save queue failed:', error);
+      }
     } catch (error) {
       scene.saveAvailable = false;
     }
