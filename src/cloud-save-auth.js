@@ -369,7 +369,18 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
     return;
   }
 
-  setGoogleButtonLabel(sessionData.session);
+  // getSession() may contain a cached user object whose identities are stale
+  // after an OAuth identity-linking redirect. Fetch the authoritative user
+  // from Supabase before deciding whether the Google account is linked.
+  let activeSession = sessionData.session;
+  if (activeSession) {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (!userError && userData.user) {
+      activeSession = { ...activeSession, user: userData.user };
+    }
+  }
+
+  setGoogleButtonLabel(activeSession);
   if (googleButton) {
     googleButton.addEventListener('click', async () => {
       if (googleButton.disabled) return;
