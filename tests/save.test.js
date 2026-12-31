@@ -68,3 +68,24 @@ test('offline elapsed time is capped at the configured 12-hour limit', () => {
 
   assert.equal(scene.offlineElapsedSeconds, MAX_OFFLINE_SECONDS);
 });
+
+
+test('version 11 checksum is stable when JSON object keys are reordered', () => {
+  const save = createValidSave();
+  save.version = 11;
+  save.newYear2027Claimed = false;
+  save.checksum = getSaveChecksum(save);
+
+  const reordered = {
+    ...save,
+    stats: {
+      playSeconds: save.stats.playSeconds,
+      upgradesBought: save.stats.upgradesBought,
+      facilitiesBought: save.stats.facilitiesBought,
+      crystalsEarned: save.stats.crystalsEarned,
+      manualMines: save.stats.manualMines,
+    },
+  };
+  assert.equal(getSaveChecksum(reordered), save.checksum);
+  assert.ok(parseAndValidateSave({ stats: { ...stats } }, JSON.stringify(reordered)));
+});
