@@ -800,3 +800,26 @@ footer span { padding: 0 8px; color: #3b82b8; }
 @media(max-width:620px) {
   .prestige-node span { font-size:14px; }
 }
+
+
+/* Cloud save account setup */
+.cloud-save-row { align-items: flex-start; }
+.cloud-save-row > div:first-child { min-width: 0; }
+.cloud-save-status {
+  min-height: 1.4em; margin: 8px 0 0; color: #83b8d9;
+  font-size: 11px; line-height: 1.6; overflow-wrap: anywhere;
+}
+.cloud-save-status.is-error { color: #e7a16c; }
+.cloud-save-actions { display: grid; justify-items: end; gap: 10px; min-width: min(100%, 280px); }
+.cloud-save-actions button {
+  border: 1px solid #3b82b8; border-radius: 5px; padding: 9px 13px;
+  background: #152b43; color: #ccecff; font: 11px monospace; cursor: pointer;
+}
+.cloud-save-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.cloud-save-captcha { width: 100%; min-height: 65px; }
+.cloud-save-captcha[hidden] { display: none; }
+@media (max-width: 600px) {
+  .cloud-save-row { display: grid; grid-template-columns: 1fr; }
+  .cloud-save-actions { justify-items: start; min-width: 0; }
+  .cloud-save-captcha { max-width: 100%; overflow: hidden; }
+}
