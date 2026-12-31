@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "phaser": "^3.90.0",
-    "three": "^0.180.0"
+    "three": "^0.180.0",
+    "@supabase/supabase-js": "2.121.0"
   },
   "devDependencies": {
     "rollup-plugin-visualizer": "^6.0.3",

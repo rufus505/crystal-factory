@@ -1370,6 +1370,11 @@ function updateToolbarLabels() {
   settingsTitle.textContent = ja ? '設定' : 'SETTINGS';
   settingsClose.setAttribute('aria-label', ja ? '閉じる' : 'Close');
   settingsLanguageLabel.textContent = ja ? '言語' : 'Language';
+  document.querySelector('#cloud-save-title').textContent = ja ? 'クラウド保存' : 'CLOUD SAVE';
+  document.querySelector('#cloud-save-description').textContent = ja
+    ? '別の端末でも進行状況を利用するためのアカウントを準備します。現在のローカルセーブは変更されません。'
+    : 'Prepare an account to access your progress on another device. Your local save will not be changed.';
+  document.querySelector('#cloud-save-enable').textContent = ja ? 'クラウド保存を有効にする' : 'ENABLE CLOUD SAVE';
   settingsSoundLabel.textContent = ja ? '効果音' : 'Sound effects';
   settingsLanguageLabel.nextElementSibling.textContent = ja ? '表示する言語を選択します。' : 'Choose the display language.';
   settingsSoundLabel.nextElementSibling.textContent = ja ? 'ゲーム内の効果音を切り替えます。' : 'Turn game sound effects on or off.';
@@ -1407,6 +1412,24 @@ function updateToolbarLabels() {
 }
 
 let statisticsUiPromise;
+let cloudSaveAuthPromise;
+async function initializeCloudSaveAuth() {
+  cloudSaveAuthPromise ??= import('./cloud-save-auth.js').then(({ mountCloudSaveAuth }) => {
+    return mountCloudSaveAuth({
+      button: document.querySelector('#cloud-save-enable'),
+      status: document.querySelector('#cloud-save-status'),
+      captchaContainer: document.querySelector('#cloud-save-captcha'),
+    });
+  }).catch((error) => {
+    console.error('Failed to initialize cloud save auth:', error);
+    const status = document.querySelector('#cloud-save-status');
+    status.textContent = getPreferredLanguage() === 'ja'
+      ? 'クラウド保存の初期化に失敗しました。ページを再読み込みしてください。'
+      : 'Cloud save could not be initialized. Please reload the page.';
+    status.classList.add('is-error');
+  });
+  return cloudSaveAuthPromise;
+}
 async function renderStatistics() {
   if (!activeScene || !activeScene.sys.isActive()) return;
   statisticsUiPromise ??= import('./statistics-ui.js');
@@ -1475,7 +1498,10 @@ async function renderPlayerTab(tab) {
       });
     }
   }
-  if (tab === 'settings') updateToolbarLabels();
+  if (tab === 'settings') {
+    updateToolbarLabels();
+    initializeCloudSaveAuth();
+  }
   if (tab === 'data') {
     playerDataStatus.textContent = !activeScene?.hasStoredSave
       ? (ja ? 'セーブデータはまだありません。ゲームを開始すると自動保存されます。' : 'No save data yet. Progress is saved automatically after starting a game.')
