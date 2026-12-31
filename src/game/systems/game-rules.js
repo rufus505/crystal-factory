@@ -1,4 +1,4 @@
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const MAX_OFFLINE_SECONDS = 12 * 60 * 60;
 
 export function calculatePurchaseCosts({ autoMiners = 0, pickaxeLevel = 0, minerUpgradeLevel = 0 } = {}) {
