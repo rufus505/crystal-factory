@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { parseAndValidateSave, applySave } from './game/systems/save.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -56,13 +57,232 @@ function loadTurnstile() {
 }
 
 function setStatus(element, japanese, english, isError = false) {
-  element.textContent = japanese && english
-    ? (document.documentElement.lang === 'en' ? english : japanese)
-    : '';
+  element.textContent = document.documentElement.lang === 'en' ? english : japanese;
   element.classList.toggle('is-error', isError);
 }
 
-export async function mountCloudSaveAuth({ button, status, captchaContainer }) {
+function getValidLocalSave(scene) {
+  for (const key of [scene.saveKey, scene.backupSaveKey]) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw && parseAndValidateSave(scene, raw)) return raw;
+    } catch {
+      // Try the next local recovery point.
+    }
+  }
+  return null;
+}
+
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function getSaveStateSignature(save) {
+  return stableStringify({
+    crystals: save.fields.crystals,
+    autoMiners: save.autoMiners,
+    pickaxeLevel: save.fields.pickaxeLevel,
+    minerUpgradeLevel: save.fields.minerUpgradeLevel,
+    lastPlayedAt: save.lastPlayedAt ?? save.savedAt,
+    offlineProductionPerSecond: save.offlineProductionPerSecond,
+    stats: save.stats,
+    dailyMissions: save.dailyMissions,
+    missionPoints: save.missionPoints,
+    purchasedMissionBadges: save.purchasedMissionBadges,
+    activeBoosts: save.activeBoosts,
+    prestigeCount: save.prestigeCount,
+    prestigePoints: save.prestigePoints,
+    prestigeUpgrades: save.prestigeUpgrades,
+    newYear2027Claimed: save.newYear2027Claimed,
+  });
+}
+
+function hideConflictChoices(localButton, cloudButton) {
+  localButton.hidden = true;
+  cloudButton.hidden = true;
+  localButton.disabled = false;
+  cloudButton.disabled = false;
+}
+
+async function initializeCloudSaveSync({ supabase, userId, scene, status, localButton, cloudButton }) {
+  if (!scene) {
+    setStatus(status, 'ゲームを開始してからクラウド保存を設定してください。', 'Start the game before setting up cloud saves.', true);
+    return;
+  }
+
+  const { data: cloudRow, error: readError } = await supabase
+    .from('cloud_saves')
+    .select('save_data, save_revision')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (readError) throw readError;
+
+  const localRaw = getValidLocalSave(scene);
+  const localSave = localRaw ? JSON.parse(localRaw) : null;
+  const localParsed = localRaw ? parseAndValidateSave(scene, localRaw) : null;
+  const cloudSave = cloudRow
+    ? parseAndValidateSave(scene, JSON.stringify(cloudRow.save_data))
+    : null;
+
+  if (cloudRow && !cloudSave) {
+    setStatus(status, 'クラウド側のセーブデータを検証できません。ローカルデータは変更していません。', 'The cloud save could not be validated. Your local data was not changed.', true);
+    return;
+  }
+
+  let baseRevision = cloudRow ? Number(cloudRow.save_revision) : null;
+  let pendingSave = null;
+  let syncRunning = false;
+
+  const stopSyncOnConflict = () => {
+    pendingSave = null;
+    scene.cloudSaveSync = null;
+    setStatus(status, '別の場所でセーブが更新されました。上書きを防ぐため同期を停止しました。ページを再読み込みして確認してください。', 'A save changed elsewhere. Sync was paused to prevent overwriting it. Reload and review the saves.', true);
+  };
+
+  const flushPendingSave = async () => {
+    if (syncRunning) return;
+    syncRunning = true;
+    try {
+      while (pendingSave) {
+        const nextSave = pendingSave;
+        pendingSave = null;
+
+        if (baseRevision === null) {
+          const { error } = await supabase.from('cloud_saves').insert({
+            user_id: userId,
+            save_data: nextSave,
+            save_revision: 1,
+          });
+          if (error) {
+            if (error.code === '23505') stopSyncOnConflict();
+            else setStatus(status, 'クラウドへの保存に失敗しました。通信状態を確認してください。', 'Could not save to the cloud. Check your connection.', true);
+            break;
+          }
+          baseRevision = 1;
+        } else {
+          const nextRevision = baseRevision + 1;
+          const { data, error } = await supabase
+            .from('cloud_saves')
+            .update({ save_data: nextSave, save_revision: nextRevision })
+            .eq('user_id', userId)
+            .eq('save_revision', baseRevision)
+            .select('save_revision')
+            .maybeSingle();
+
+          if (error) {
+            setStatus(status, 'クラウドへの保存に失敗しました。通信状態を確認してください。', 'Could not save to the cloud. Check your connection.', true);
+            break;
+          }
+          if (!data) {
+            stopSyncOnConflict();
+            break;
+          }
+          baseRevision = Number(data.save_revision);
+        }
+        setStatus(status, 'クラウドに同期しました。', 'Cloud save synchronized.');
+      }
+    } finally {
+      syncRunning = false;
+      if (pendingSave && scene.cloudSaveSync) void flushPendingSave();
+    }
+  };
+
+  const activateSync = () => {
+    scene.cloudSaveSync = (save) => {
+      pendingSave = save;
+      void flushPendingSave();
+    };
+  };
+
+  if (cloudRow && localSave && getSaveStateSignature(localParsed) === getSaveStateSignature(cloudSave)) {
+    hideConflictChoices(localButton, cloudButton);
+    activateSync();
+    setStatus(status, 'ローカルとクラウドのセーブは同期済みです。', 'Local and cloud saves are already synchronized.');
+    return;
+  }
+
+  if (cloudRow && localSave) {
+    setStatus(status, 'ローカルとクラウドの両方にセーブがあります。使用するデータを選んでください。', 'Both local and cloud saves exist. Choose which one to use.');
+    localButton.hidden = false;
+    cloudButton.hidden = false;
+
+    localButton.onclick = async () => {
+      localButton.disabled = true;
+      cloudButton.disabled = true;
+      const nextRevision = baseRevision + 1;
+      // Re-save through the current serializer before uploading so older local
+      // save versions are migrated without changing the selected game progress.
+      scene.saveGameState();
+      const normalizedLocalSave = JSON.parse(window.localStorage.getItem(scene.saveKey));
+      const { data, error } = await supabase
+        .from('cloud_saves')
+        .update({ save_data: normalizedLocalSave, save_revision: nextRevision })
+        .eq('user_id', userId)
+        .eq('save_revision', baseRevision)
+        .select('save_revision')
+        .maybeSingle();
+      if (error || !data) {
+        stopSyncOnConflict();
+        hideConflictChoices(localButton, cloudButton);
+        return;
+      }
+      baseRevision = Number(data.save_revision);
+      hideConflictChoices(localButton, cloudButton);
+      activateSync();
+      setStatus(status, 'この端末のセーブをクラウドに保存しました。', 'This device save is now stored in the cloud.');
+    };
+
+    cloudButton.onclick = () => {
+      hideConflictChoices(localButton, cloudButton);
+      activateSync();
+      applySave(scene, cloudSave);
+      scene.hasContinueData = true;
+      scene.updateResourceDisplay();
+      scene.updateShopUI();
+      scene.saveGameState();
+      setStatus(status, 'クラウドのセーブをこの端末に復元しました。', 'The cloud save was restored to this device.');
+    };
+    return;
+  }
+
+  hideConflictChoices(localButton, cloudButton);
+
+  if (cloudRow) {
+    activateSync();
+    applySave(scene, cloudSave);
+    scene.hasContinueData = true;
+    scene.updateResourceDisplay();
+    scene.updateShopUI();
+    scene.saveGameState();
+    setStatus(status, 'クラウドのセーブを復元しました。', 'Cloud save restored.');
+  } else if (localSave) {
+    // Re-save through the current serializer before uploading. This upgrades
+    // older local saves to the canonical-checksum format used for JSONB.
+    scene.saveGameState();
+    const normalizedLocalSave = JSON.parse(window.localStorage.getItem(scene.saveKey));
+    const { error } = await supabase.from('cloud_saves').insert({
+      user_id: userId,
+      save_data: normalizedLocalSave,
+      save_revision: 1,
+    });
+    if (error) {
+      scene.cloudSaveSync = null;
+      throw error;
+    }
+    baseRevision = 1;
+    activateSync();
+    setStatus(status, 'この端末のセーブをクラウドに保存しました。', 'This device save is now stored in the cloud.');
+  } else {
+    activateSync();
+    setStatus(status, 'クラウド保存の準備ができました。ゲームの進行は自動で同期されます。', 'Cloud saves are ready. Game progress will sync automatically.');
+  }
+}
+
+export async function mountCloudSaveAuth({ button, status, captchaContainer, scene, localButton, cloudButton }) {
   if (button.dataset.cloudSaveInitialized === 'true') return;
   button.dataset.cloudSaveInitialized = 'true';
 
@@ -78,15 +298,24 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer }) {
     return;
   }
 
+  const initializeSync = async (userId) => {
+    button.disabled = true;
+    button.textContent = document.documentElement.lang === 'en' ? 'CLOUD SAVE READY' : 'クラウド保存準備完了';
+    try {
+      await initializeCloudSaveSync({ supabase, userId, scene, status, localButton, cloudButton });
+    } catch (error) {
+      console.error('Cloud save initialization failed:', error);
+      setStatus(status, 'クラウド保存を初期化できませんでした。通信状態を確認してください。', 'Could not initialize cloud saves. Check your connection.', true);
+    }
+  };
+
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) {
     setStatus(status, '認証状態を確認できませんでした。再読み込みしてください。', 'Could not check the authentication session. Please reload.', true);
     return;
   }
   if (sessionData.session) {
-    button.disabled = true;
-    button.textContent = document.documentElement.lang === 'en' ? 'ACCOUNT READY' : 'アカウント準備完了';
-    setStatus(status, 'アカウントは準備済みです。セーブ同期機能は次の開発段階で追加します。', 'Account ready. Save synchronization will be added in the next development step.');
+    await initializeSync(sessionData.session.user.id);
     return;
   }
 
@@ -113,13 +342,8 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer }) {
             if (error) throw error;
             if (!data.user) throw new Error('anonymous-user-not-returned');
 
-            button.textContent = document.documentElement.lang === 'en' ? 'ACCOUNT READY' : 'アカウント準備完了';
-            setStatus(
-              status,
-              '匿名アカウントを作成しました。既存セーブは変更していません。クラウド同期は次の開発段階で追加します。',
-              'Anonymous account created. Your local save was not changed. Cloud synchronization comes in the next development step.',
-            );
             captchaContainer.hidden = true;
+            await initializeSync(data.user.id);
           } catch (error) {
             console.error('Cloud save anonymous sign-in failed:', error);
             button.disabled = false;

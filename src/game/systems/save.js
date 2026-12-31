@@ -2,9 +2,17 @@ import { calculateOfflineReward, recoverSave, migrateSaveData, MAX_OFFLINE_SECON
 import { MISSION_SHOP_BADGES, PRESTIGE_UPGRADE_DEFINITIONS } from '../config/game-data.js';
 import { isValidDailyMissionState, createDailyMissionState } from '../../daily-missions.js';
 
+function stableStringify(value) {
+    if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+    if (value && typeof value === 'object') {
+      return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+    }
+    return JSON.stringify(value);
+  }
+
 export function getSaveChecksum(save) {
     // A lightweight corruption check, not a cryptographic anti-cheat signature.
-    const payload = JSON.stringify({
+    const checksumPayload = {
       version: save.version,
       revision: save.revision,
       crystals: save.crystals,
@@ -19,7 +27,12 @@ export function getSaveChecksum(save) {
       ...(save.version >= 8 ? { missionPoints: save.missionPoints, purchasedMissionBadges: save.purchasedMissionBadges, activeBoosts: save.activeBoosts } : {}),
       ...(save.version >= 9 ? { prestigeCount: save.prestigeCount, prestigePoints: save.prestigePoints, prestigeUpgrades: save.prestigeUpgrades } : {}),
       ...(save.version >= 10 ? { newYear2027Claimed: save.newYear2027Claimed } : {}),
-    });
+    };
+    // JSONB does not preserve object key order. Version 11 uses canonical JSON
+    // so checksums remain valid after a round trip through Supabase.
+    const payload = save.version >= 11
+      ? stableStringify(checksumPayload)
+      : JSON.stringify(checksumPayload);
     let hash = 0x811c9dc5;
     for (let index = 0; index < payload.length; index += 1) {
       hash ^= payload.charCodeAt(index);
@@ -30,7 +43,7 @@ export function getSaveChecksum(save) {
 
 export function parseAndValidateSave(scene, rawSave) {
     const save = JSON.parse(rawSave);
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(save?.version)) return null;
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(save?.version)) return null;
 
     const fields = {
       crystals: Number(save.crystals ?? 0),
@@ -185,6 +198,10 @@ export function saveGameState(scene) {
       scene.saveRevision = save.revision;
       scene.saveRecovered = false;
       scene.saveAvailable = true;
+      // Cloud synchronization is optional and must never interrupt local saving.
+      try { scene.cloudSaveSync?.(save); } catch (error) {
+        console.warn('Cloud save queue failed:', error);
+      }
     } catch (error) {
       scene.saveAvailable = false;
     }

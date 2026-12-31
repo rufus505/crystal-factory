@@ -1413,12 +1413,15 @@ function updateToolbarLabels() {
 
 let statisticsUiPromise;
 let cloudSaveAuthPromise;
-async function initializeCloudSaveAuth() {
+async function initializeCloudSaveAuth(scene = activeScene) {
   cloudSaveAuthPromise ??= import('./cloud-save-auth.js').then(({ mountCloudSaveAuth }) => {
     return mountCloudSaveAuth({
       button: document.querySelector('#cloud-save-enable'),
       status: document.querySelector('#cloud-save-status'),
       captchaContainer: document.querySelector('#cloud-save-captcha'),
+      localButton: document.querySelector('#cloud-save-use-local'),
+      cloudButton: document.querySelector('#cloud-save-use-cloud'),
+      scene,
     });
   }).catch((error) => {
     console.error('Failed to initialize cloud save auth:', error);
@@ -1500,7 +1503,7 @@ async function renderPlayerTab(tab) {
   }
   if (tab === 'settings') {
     updateToolbarLabels();
-    initializeCloudSaveAuth();
+    initializeCloudSaveAuth(activeScene);
   }
   if (tab === 'data') {
     playerDataStatus.textContent = !activeScene?.hasStoredSave
