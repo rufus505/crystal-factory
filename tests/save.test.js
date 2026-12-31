@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDailyMissionState } from '../src/daily-missions.js';
 import { MAX_OFFLINE_SECONDS } from '../src/game/systems/game-rules.js';
-import { getSaveChecksum, parseAndValidateSave, applySave, cloneSaveSnapshot } from '../src/game/systems/save.js';
+import { getSaveChecksum, parseAndValidateSave, applySave, cloneSaveSnapshot, saveGameState } from '../src/game/systems/save.js';
 
 const stats = {
   manualMines: 0,
@@ -69,7 +69,6 @@ test('offline elapsed time is capped at the configured 12-hour limit', () => {
   assert.equal(scene.offlineElapsedSeconds, MAX_OFFLINE_SECONDS);
 });
 
-
 test('version 11 checksum is stable when JSON object keys are reordered', () => {
   const save = createValidSave();
   save.version = 11;
@@ -90,7 +89,6 @@ test('version 11 checksum is stable when JSON object keys are reordered', () => 
   assert.ok(parseAndValidateSave({ stats: { ...stats } }, JSON.stringify(reordered)));
 });
 
-
 test('cloud save snapshot remains valid when live nested game state changes', () => {
   const save = createValidSave();
   save.version = 11;
@@ -104,4 +102,76 @@ test('cloud save snapshot remains valid when live nested game state changes', ()
 
   assert.ok(parseAndValidateSave({ stats: { ...stats } }, JSON.stringify(snapshot)));
   assert.equal(parseAndValidateSave({ stats: { ...stats } }, JSON.stringify(save)), null);
+});
+
+test('collecting an offline reward resets the saved timestamp so reload cannot grant it again', () => {
+  const now = 1_798_800_000_000;
+  const originalDateNow = Date.now;
+  const originalWindow = globalThis.window;
+  const values = new Map();
+  let cloudSnapshot = null;
+
+  Date.now = () => now;
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+    },
+  };
+
+  try {
+    const scene = {
+      saveKey: 'test-save',
+      backupSaveKey: 'test-save-backup',
+      saveRevision: 4,
+      crystals: 250,
+      autoMiners: 2,
+      pickaxeLevel: 1,
+      minerUpgradeLevel: 0,
+      stats: { ...stats, crystalsEarned: 250 },
+      dailyMissions: createDailyMissionState('2026-12-31'),
+      missionPoints: 10,
+      purchasedMissionBadges: [],
+      activeBoosts: {},
+      prestigeCount: 0,
+      prestigePoints: 0,
+      prestigeUpgrades: [],
+      newYear2027Claimed: false,
+      isOfflineRewardPending: false,
+      pendingOfflineSavedAt: now - 6 * 60 * 60 * 1000,
+      getBaseProductionPerSecond: () => 2,
+      updateSaveStatus() {},
+      cloudSaveSync: (save) => { cloudSnapshot = cloneSaveSnapshot(save); },
+    };
+
+    // This is the save operation performed after the reward is collected.
+    saveGameState(scene);
+
+    const localRaw = values.get('test-save');
+    const localSave = JSON.parse(localRaw);
+    assert.equal(localSave.savedAt, now);
+    assert.equal(localSave.lastPlayedAt, now);
+    assert.equal(scene.saveRevision, 5);
+    assert.ok(parseAndValidateSave({ stats: { ...stats } }, localRaw));
+
+    // The exact same post-claim timestamp must be sent to cloud storage.
+    assert.ok(cloudSnapshot);
+    assert.equal(cloudSnapshot.savedAt, now);
+    assert.equal(cloudSnapshot.lastPlayedAt, now);
+    assert.ok(parseAndValidateSave({ stats: { ...stats } }, JSON.stringify(cloudSnapshot)));
+
+    // Loading the saved state again must not create another pending reward.
+    const reloadedScene = {
+      stats: { ...stats },
+      getBaseProductionPerSecond: () => 2,
+    };
+    applySave(reloadedScene, parseAndValidateSave(reloadedScene, localRaw));
+    assert.equal(reloadedScene.offlineElapsedSeconds, 0);
+    assert.equal(reloadedScene.offlineReward, 0);
+    assert.equal(reloadedScene.isOfflineRewardPending, false);
+  } finally {
+    Date.now = originalDateNow;
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
 });
