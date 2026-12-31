@@ -73,6 +73,34 @@ function getValidLocalSave(scene) {
   return null;
 }
 
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function getSaveStateSignature(save) {
+  return stableStringify({
+    crystals: save.fields.crystals,
+    autoMiners: save.autoMiners,
+    pickaxeLevel: save.fields.pickaxeLevel,
+    minerUpgradeLevel: save.fields.minerUpgradeLevel,
+    lastPlayedAt: save.lastPlayedAt ?? save.savedAt,
+    offlineProductionPerSecond: save.offlineProductionPerSecond,
+    stats: save.stats,
+    dailyMissions: save.dailyMissions,
+    missionPoints: save.missionPoints,
+    purchasedMissionBadges: save.purchasedMissionBadges,
+    activeBoosts: save.activeBoosts,
+    prestigeCount: save.prestigeCount,
+    prestigePoints: save.prestigePoints,
+    prestigeUpgrades: save.prestigeUpgrades,
+    newYear2027Claimed: save.newYear2027Claimed,
+  });
+}
+
 function hideConflictChoices(localButton, cloudButton) {
   localButton.hidden = true;
   cloudButton.hidden = true;
@@ -95,6 +123,7 @@ async function initializeCloudSaveSync({ supabase, userId, scene, status, localB
 
   const localRaw = getValidLocalSave(scene);
   const localSave = localRaw ? JSON.parse(localRaw) : null;
+  const localParsed = localRaw ? parseAndValidateSave(scene, localRaw) : null;
   const cloudSave = cloudRow
     ? parseAndValidateSave(scene, JSON.stringify(cloudRow.save_data))
     : null;
@@ -168,6 +197,13 @@ async function initializeCloudSaveSync({ supabase, userId, scene, status, localB
       void flushPendingSave();
     };
   };
+
+  if (cloudRow && localSave && getSaveStateSignature(localParsed) === getSaveStateSignature(cloudSave)) {
+    hideConflictChoices(localButton, cloudButton);
+    activateSync();
+    setStatus(status, 'ローカルとクラウドのセーブは同期済みです。', 'Local and cloud saves are already synchronized.');
+    return;
+  }
 
   if (cloudRow && localSave) {
     setStatus(status, 'ローカルとクラウドの両方にセーブがあります。使用するデータを選んでください。', 'Both local and cloud saves exist. Choose which one to use.');
