@@ -327,9 +327,11 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
   if (button.dataset.cloudSaveInitialized === 'true') return;
   button.dataset.cloudSaveInitialized = 'true';
 
+  const googleButton = document.querySelector('#cloud-save-google');
   const supabase = getSupabaseClient();
   if (!supabase || !TURNSTILE_SITE_KEY) {
     button.disabled = true;
+    if (googleButton) googleButton.disabled = true;
     setStatus(
       status,
       'Supabase URL・Anon Keyの環境変数を設定すると利用できます。',
@@ -350,11 +352,57 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
     }
   };
 
+  const setGoogleButtonLabel = (session) => {
+    if (!googleButton) return;
+    const linked = Boolean(session?.user?.identities?.some((identity) => identity.provider === 'google'));
+    googleButton.disabled = linked;
+    googleButton.textContent = linked
+      ? (document.documentElement.lang === 'en' ? 'GOOGLE ACCOUNT LINKED' : 'Google連携済み')
+      : session
+        ? (document.documentElement.lang === 'en' ? 'LINK GOOGLE ACCOUNT' : 'Googleアカウントと連携')
+        : (document.documentElement.lang === 'en' ? 'SIGN IN WITH GOOGLE' : 'Googleでログイン');
+  };
+
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) {
     setStatus(status, '認証状態を確認できませんでした。再読み込みしてください。', 'Could not check the authentication session. Please reload.', true);
     return;
   }
+
+  setGoogleButtonLabel(sessionData.session);
+  if (googleButton) {
+    googleButton.addEventListener('click', async () => {
+      if (googleButton.disabled) return;
+      googleButton.disabled = true;
+      const currentSession = (await supabase.auth.getSession()).data.session;
+      setStatus(
+        status,
+        currentSession ? 'Googleアカウントとの連携を開始しています…' : 'Googleでログインしています…',
+        currentSession ? 'Starting Google account linking…' : 'Starting Google sign-in…',
+      );
+
+      try {
+        const options = { redirectTo: window.location.origin };
+        const result = currentSession
+          ? await supabase.auth.linkIdentity({ provider: 'google', options })
+          : await supabase.auth.signInWithOAuth({ provider: 'google', options });
+        if (result.error) throw result.error;
+        if (!result.data?.url) throw new Error('google-oauth-url-not-returned');
+        window.location.assign(result.data.url);
+      } catch (error) {
+        console.error('Google authentication failed:', error);
+        googleButton.disabled = false;
+        setGoogleButtonLabel(currentSession);
+        setStatus(
+          status,
+          'Google認証を開始できませんでした。設定とネットワークを確認してください。',
+          'Could not start Google authentication. Check the configuration and network.',
+          true,
+        );
+      }
+    });
+  }
+
   if (sessionData.session) {
     await initializeSync(sessionData.session.user.id);
     return;
