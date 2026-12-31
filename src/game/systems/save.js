@@ -2,6 +2,12 @@ import { calculateOfflineReward, recoverSave, migrateSaveData, MAX_OFFLINE_SECON
 import { MISSION_SHOP_BADGES, PRESTIGE_UPGRADE_DEFINITIONS } from '../config/game-data.js';
 import { isValidDailyMissionState, createDailyMissionState } from '../../daily-missions.js';
 
+export function cloneSaveSnapshot(save) {
+    // Cloud requests must use an immutable point-in-time copy. The live game state
+    // keeps mutating nested objects such as stats and dailyMissions after each save.
+    return JSON.parse(JSON.stringify(save));
+  }
+
 function stableStringify(value) {
     if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
     if (value && typeof value === 'object') {
