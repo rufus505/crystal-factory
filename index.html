@@ -165,11 +165,13 @@
             <section class="settings-row cloud-save-row" aria-labelledby="cloud-save-title">
               <div>
                 <h3 id="cloud-save-title">クラウド保存</h3>
-                <p id="cloud-save-description">別の端末でも進行状況を利用するためのアカウントを準備します。現在のローカルセーブは変更されません。</p>
+                <p id="cloud-save-description">このブラウザのセーブをクラウドに保存します。ローカルデータは保持され、競合時は使用するセーブを選択できます。</p>
                 <p id="cloud-save-status" class="cloud-save-status" role="status" aria-live="polite">クラウド保存はオフです。</p>
               </div>
               <div class="cloud-save-actions">
                 <button id="cloud-save-enable" type="button">クラウド保存を有効にする</button>
+                <button id="cloud-save-use-local" type="button" hidden>この端末のセーブを使う</button>
+                <button id="cloud-save-use-cloud" type="button" hidden>クラウドのセーブを復元</button>
                 <div id="cloud-save-captcha" class="cloud-save-captcha" hidden></div>
               </div>
             </section>
