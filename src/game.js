@@ -99,6 +99,7 @@ class GameScene extends Phaser.Scene {
     this.missionPoints = 0;
     this.purchasedMissionBadges = [];
     this.activeBoosts = {};
+    this.newYear2027Claimed = false;
     this.loadPlayerAvatarProfile();
     this.language = localStorage.getItem('crystal-factory-language') || 'ja';
     this.soundEnabled = localStorage.getItem('crystal-factory-sound') !== 'off';
@@ -146,6 +147,7 @@ class GameScene extends Phaser.Scene {
     this.missionPoints = 0;
     this.purchasedMissionBadges = [];
     this.activeBoosts = {};
+    this.newYear2027Claimed = false;
     this.unlockedBadges = new Set();
   }
 
@@ -340,6 +342,7 @@ class GameScene extends Phaser.Scene {
     this.time.addEvent({ delay: 30000, loop: true, callback: () => this.ensureDailyMissionState() });
     this.refreshLanguage();
     this.createCrystalEffects();
+    this.claimNewYear2027Reward();
     performance.mark('cf:scene-create-end');
     performance.measure('CF: GameScene.create', 'cf:scene-create-start', 'cf:scene-create-end');
     // Keep the simulation and autosave timers stopped until the player chooses
@@ -519,6 +522,40 @@ class GameScene extends Phaser.Scene {
   createCrystalEffects() { return createCrystalEffects(this); }
 
   refreshLanguage() { return refreshLanguage(this); }
+
+  claimNewYear2027Reward() {
+    // The event is available only on January 1, 2027 in Japan Standard Time.
+    if (this.newYear2027Claimed || getTokyoDateKey() !== '2027-01-01') return false;
+
+    const now = Date.now();
+    this.missionPoints = Math.min(1e9, this.missionPoints + 100);
+    for (const type of ['click', 'production']) {
+      const currentEnd = this.activeBoosts[type]?.endsAt || 0;
+      this.activeBoosts[type] = { endsAt: Math.max(now, currentEnd) + 5 * 60 * 1000 };
+    }
+
+    this.newYear2027Claimed = true;
+    this.unlockedBadges ??= new Set();
+    this.unlockedBadges.add('happy-new-year-2027');
+    this.playSound('reward');
+    this.saveGameState();
+
+    if (typeof renderBadges === 'function' && badgesPanel && !badgesPanel.hidden) renderBadges();
+    if (typeof renderMissionShop === 'function' && missionShopPanel && !missionShopPanel.hidden) renderMissionShop();
+
+    const ja = this.language === 'ja';
+    const notice = this.add.text(this.scale.width / 2, 188,
+      ja ? '🎍 HAPPY NEW YEAR 2027！ 報酬を受け取りました' : '🎍 HAPPY NEW YEAR 2027! REWARDS RECEIVED',
+      {
+        fontFamily: 'monospace', fontSize: '12px', color: '#ffe49a',
+        fontStyle: 'bold', stroke: '#101827', strokeThickness: 4,
+        backgroundColor: '#17283d', padding: { x: 12, y: 8 },
+        align: 'center',
+      }).setOrigin(0.5).setDepth(20);
+    this.tweens.add({ targets: notice, y: 160, alpha: 0, delay: 2600, duration: 700,
+      onComplete: () => notice.destroy() });
+    return true;
+  }
 
   getBadges() {
     return BADGE_DEFINITIONS;
