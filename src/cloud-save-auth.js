@@ -178,9 +178,13 @@ async function initializeCloudSaveSync({ supabase, userId, scene, status, localB
       localButton.disabled = true;
       cloudButton.disabled = true;
       const nextRevision = baseRevision + 1;
+      // Re-save through the current serializer before uploading so older local
+      // save versions are migrated without changing the selected game progress.
+      scene.saveGameState();
+      const normalizedLocalSave = JSON.parse(window.localStorage.getItem(scene.saveKey));
       const { data, error } = await supabase
         .from('cloud_saves')
-        .update({ save_data: localSave, save_revision: nextRevision })
+        .update({ save_data: normalizedLocalSave, save_revision: nextRevision })
         .eq('user_id', userId)
         .eq('save_revision', baseRevision)
         .select('save_revision')
@@ -210,9 +214,9 @@ async function initializeCloudSaveSync({ supabase, userId, scene, status, localB
   }
 
   hideConflictChoices(localButton, cloudButton);
-  activateSync();
 
   if (cloudRow) {
+    activateSync();
     applySave(scene, cloudSave);
     scene.hasContinueData = true;
     scene.updateResourceDisplay();
@@ -220,9 +224,13 @@ async function initializeCloudSaveSync({ supabase, userId, scene, status, localB
     scene.saveGameState();
     setStatus(status, 'クラウドのセーブを復元しました。', 'Cloud save restored.');
   } else if (localSave) {
+    // Re-save through the current serializer before uploading. This upgrades
+    // older local saves to the canonical-checksum format used for JSONB.
+    scene.saveGameState();
+    const normalizedLocalSave = JSON.parse(window.localStorage.getItem(scene.saveKey));
     const { error } = await supabase.from('cloud_saves').insert({
       user_id: userId,
-      save_data: localSave,
+      save_data: normalizedLocalSave,
       save_revision: 1,
     });
     if (error) {
@@ -230,8 +238,10 @@ async function initializeCloudSaveSync({ supabase, userId, scene, status, localB
       throw error;
     }
     baseRevision = 1;
+    activateSync();
     setStatus(status, 'この端末のセーブをクラウドに保存しました。', 'This device save is now stored in the cloud.');
   } else {
+    activateSync();
     setStatus(status, 'クラウド保存の準備ができました。ゲームの進行は自動で同期されます。', 'Cloud saves are ready. Game progress will sync automatically.');
   }
 }
