@@ -328,6 +328,7 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
   button.dataset.cloudSaveInitialized = 'true';
 
   const googleButton = document.querySelector('#cloud-save-google');
+  const logoutButton = document.querySelector('#cloud-save-logout');
   const supabase = getSupabaseClient();
   if (!supabase || !TURNSTILE_SITE_KEY) {
     button.disabled = true;
@@ -381,6 +382,27 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
   }
 
   setGoogleButtonLabel(activeSession);
+  if (logoutButton) {
+    logoutButton.hidden = !activeSession;
+    logoutButton.addEventListener('click', async () => {
+      logoutButton.disabled = true;
+      setStatus(
+        status,
+        'ログアウトしています。クラウドのセーブデータは削除されません…',
+        'Signing out. Your cloud save will not be deleted…',
+      );
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) {
+        console.error('Cloud save sign-out failed:', error);
+        logoutButton.disabled = false;
+        setStatus(status, 'ログアウトできませんでした。通信状態を確認してください。', 'Could not sign out. Check your connection.', true);
+        return;
+      }
+      // Local-scope sign-out clears this browser session only. It does not
+      // delete the Supabase user or its cloud_saves row.
+      window.location.reload();
+    });
+  }
   if (googleButton) {
     googleButton.addEventListener('click', async () => {
       if (googleButton.disabled) return;

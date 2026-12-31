@@ -835,3 +835,15 @@ footer span { padding: 0 8px; color: #3b82b8; }
   border-color: #a8dcff;
   background: linear-gradient(110deg, #245276, #28658d);
 }
+
+
+/* Cloud account logout */
+.cloud-save-actions .cloud-save-logout-button {
+  border-color: #596b7b;
+  background: #1a2632;
+  color: #d4e0e9;
+}
+.cloud-save-actions .cloud-save-logout-button:hover:not(:disabled) {
+  border-color: #8da5b8;
+  background: #253849;
+}
