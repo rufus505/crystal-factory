@@ -128,12 +128,53 @@ async function initializeCloudSaveSync({ supabase, userId, scene, status, localB
     ? parseAndValidateSave(scene, JSON.stringify(cloudRow.save_data))
     : null;
 
+  let baseRevision = cloudRow ? Number(cloudRow.save_revision) : null;
+
   if (cloudRow && !cloudSave) {
-    setStatus(status, 'クラウド側のセーブデータを検証できません。ローカルデータは変更していません。', 'The cloud save could not be validated. Your local data was not changed.', true);
+    if (!localRaw || !localParsed) {
+      setStatus(status, 'クラウド側のセーブデータを検証できません。復元可能なローカルセーブも見つからないため、データは変更していません。', 'The cloud save could not be validated, and no valid local save was found. No data was changed.', true);
+      return;
+    }
+
+    setStatus(status, 'クラウド側のセーブデータに不整合があります。この端末の正常なセーブでクラウド側を置き換えますか？ローカルデータは変更されません。', 'The cloud save is invalid. Replace it with this device’s valid save? Your local data will not be changed.', true);
+    localButton.hidden = false;
+    cloudButton.hidden = true;
+    localButton.textContent = document.documentElement.lang === 'en'
+      ? 'Replace cloud save with this device save'
+      : 'この端末のセーブでクラウドを修復';
+    localButton.onclick = async () => {
+      localButton.disabled = true;
+      const latestLocalRaw = getValidLocalSave(scene);
+      const latestLocalSave = latestLocalRaw ? parseAndValidateSave(scene, latestLocalRaw) : null;
+      if (!latestLocalSave) {
+        localButton.disabled = false;
+        setStatus(status, 'この端末のセーブを再検証できませんでした。データは変更していません。', 'The local save could not be revalidated. No data was changed.', true);
+        return;
+      }
+
+      const nextRevision = baseRevision + 1;
+      const { data, error } = await supabase
+        .from('cloud_saves')
+        .update({ save_data: JSON.parse(latestLocalRaw), save_revision: nextRevision })
+        .eq('user_id', userId)
+        .eq('save_revision', baseRevision)
+        .select('save_revision')
+        .maybeSingle();
+
+      if (error || !data) {
+        localButton.disabled = false;
+        setStatus(status, 'クラウドの修復に失敗しました。データは変更していません。ページを再読み込みして確認してください。', 'Cloud save repair failed. No data was changed. Reload and try again.', true);
+        return;
+      }
+
+      baseRevision = Number(data.save_revision);
+      hideConflictChoices(localButton, cloudButton);
+      localButton.textContent = document.documentElement.lang === 'en' ? 'Use this device save' : 'この端末のセーブを使う';
+      activateSync();
+      setStatus(status, 'この端末の正常なセーブでクラウドデータを修復しました。', 'The cloud save was repaired using this device’s valid save.');
+    };
     return;
   }
-
-  let baseRevision = cloudRow ? Number(cloudRow.save_revision) : null;
   let pendingSave = null;
   let syncRunning = false;
 
