@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { parseAndValidateSave, applySave } from './game/systems/save.js';
+import { parseAndValidateSave, applySave, cloneSaveSnapshot } from './game/systems/save.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -193,7 +193,7 @@ async function initializeCloudSaveSync({ supabase, userId, scene, status, localB
 
   const activateSync = () => {
     scene.cloudSaveSync = (save) => {
-      pendingSave = save;
+      pendingSave = cloneSaveSnapshot(save);
       void flushPendingSave();
     };
   };
