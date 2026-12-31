@@ -823,3 +823,15 @@ footer span { padding: 0 8px; color: #3b82b8; }
   .cloud-save-actions { justify-items: start; min-width: 0; }
   .cloud-save-captcha { max-width: 100%; overflow: hidden; }
 }
+
+
+/* Google account linking and sign-in */
+.cloud-save-actions .cloud-save-google-button {
+  border-color: #6b9fc4;
+  background: linear-gradient(110deg, #1a3c59, #214d70);
+  color: #e5f5ff;
+}
+.cloud-save-actions .cloud-save-google-button:hover:not(:disabled) {
+  border-color: #a8dcff;
+  background: linear-gradient(110deg, #245276, #28658d);
+}
