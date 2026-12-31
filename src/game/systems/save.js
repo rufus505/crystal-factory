@@ -18,6 +18,7 @@ export function getSaveChecksum(save) {
       ...(save.version >= 7 ? { dailyMissions: save.dailyMissions } : {}),
       ...(save.version >= 8 ? { missionPoints: save.missionPoints, purchasedMissionBadges: save.purchasedMissionBadges, activeBoosts: save.activeBoosts } : {}),
       ...(save.version >= 9 ? { prestigeCount: save.prestigeCount, prestigePoints: save.prestigePoints, prestigeUpgrades: save.prestigeUpgrades } : {}),
+      ...(save.version >= 10 ? { newYear2027Claimed: save.newYear2027Claimed } : {}),
     });
     let hash = 0x811c9dc5;
     for (let index = 0; index < payload.length; index += 1) {
@@ -29,7 +30,7 @@ export function getSaveChecksum(save) {
 
 export function parseAndValidateSave(scene, rawSave) {
     const save = JSON.parse(rawSave);
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(save?.version)) return null;
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(save?.version)) return null;
 
     const fields = {
       crystals: Number(save.crystals ?? 0),
@@ -70,6 +71,8 @@ export function parseAndValidateSave(scene, rawSave) {
       if (Object.keys(save.activeBoosts).some((type) => !['click', 'production'].includes(type))) return null;
     }
 
+    if (save.version >= 10 && typeof save.newYear2027Claimed !== 'boolean') return null;
+
     if (save.version >= 9) {
       if (!Number.isSafeInteger(save.prestigeCount) || save.prestigeCount < 0 || save.prestigeCount > 1e6 ||
           !Number.isSafeInteger(save.prestigePoints) || save.prestigePoints < 0 || save.prestigePoints > 1e9 ||
@@ -106,6 +109,7 @@ export function applySave(scene, save) {
     scene.prestigeCount = save.version >= 9 ? save.prestigeCount : 0;
     scene.prestigePoints = save.version >= 9 ? save.prestigePoints : 0;
     scene.prestigeUpgrades = save.version >= 9 ? [...save.prestigeUpgrades] : [];
+    scene.newYear2027Claimed = save.version >= 10 ? save.newYear2027Claimed : false;
 
     const savedAt = Number(save.lastPlayedAt ?? save.savedAt ?? 0);
     const currentProduction = scene.getBaseProductionPerSecond();
@@ -168,6 +172,7 @@ export function saveGameState(scene) {
         prestigeCount: scene.prestigeCount,
         prestigePoints: scene.prestigePoints,
         prestigeUpgrades: scene.prestigeUpgrades,
+        newYear2027Claimed: scene.newYear2027Claimed === true,
       };
       save.checksum = getSaveChecksum(save);
 

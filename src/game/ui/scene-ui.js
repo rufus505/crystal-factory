@@ -47,7 +47,7 @@ export function refreshLanguage(scene) {
 export function checkBadgeUnlocks(scene, { renderBadges, badgesPanel }) {
     if (!scene.unlockedBadges) scene.unlockedBadges = new Set();
     const ja = scene.language === 'ja';
-    const unlockedBadgeIds = new Set(getUnlockedBadgeIds(scene.stats.crystalsEarned, scene.getBadges()));
+    const unlockedBadgeIds = new Set(getUnlockedBadgeIds(scene.stats.crystalsEarned, scene.getBadges().filter((badge) => !badge.eventOnly)));
     for (const badge of scene.getBadges()) {
       if (!unlockedBadgeIds.has(badge.id) || scene.unlockedBadges.has(badge.id)) continue;
       scene.unlockedBadges.add(badge.id);

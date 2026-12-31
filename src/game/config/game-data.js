@@ -15,6 +15,7 @@ const CRYSTAL_STAGES = [
   { key: 'crimson', threshold: 10000, nameJa: 'クリムゾン', nameEn: 'CRIMSON' },
 ];
 const BADGE_DEFINITIONS = [
+  { id: 'happy-new-year-2027', eventOnly: true, threshold: 0, icon: '🎍', nameJa: 'Happy New Year', nameEn: 'HAPPY NEW YEAR', descJa: '2027年の新年イベントに参加する', descEn: 'Join the 2027 New Year event' },
   { id: 'first-harvest', threshold: 100, icon: '💠', nameJa: '初めての結晶', nameEn: 'FIRST HARVEST', descJa: '累計100個のクリスタルを集める', descEn: 'Collect 100 crystals in total' },
   { id: 'skilled-miner', threshold: 500, icon: '⛏️', nameJa: '熟練採掘者', nameEn: 'SKILLED MINER', descJa: '累計500個のクリスタルを集める', descEn: 'Collect 500 crystals in total' },
   { id: 'factory-owner', threshold: 2000, icon: '🏭', nameJa: '工場のオーナー', nameEn: 'FACTORY OWNER', descJa: '累計2,000個のクリスタルを集める', descEn: 'Collect 2,000 crystals in total' },
