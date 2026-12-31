@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDailyMissionState } from '../src/daily-missions.js';
 import { MAX_OFFLINE_SECONDS } from '../src/game/systems/game-rules.js';
-import { getSaveChecksum, parseAndValidateSave, applySave } from '../src/game/systems/save.js';
+import { getSaveChecksum, parseAndValidateSave, applySave, cloneSaveSnapshot } from '../src/game/systems/save.js';
 
 const stats = {
   manualMines: 0,
@@ -88,4 +88,20 @@ test('version 11 checksum is stable when JSON object keys are reordered', () => 
   };
   assert.equal(getSaveChecksum(reordered), save.checksum);
   assert.ok(parseAndValidateSave({ stats: { ...stats } }, JSON.stringify(reordered)));
+});
+
+
+test('cloud save snapshot remains valid when live nested game state changes', () => {
+  const save = createValidSave();
+  save.version = 11;
+  save.newYear2027Claimed = false;
+  save.checksum = getSaveChecksum(save);
+  const snapshot = cloneSaveSnapshot(save);
+
+  // Simulate the game mutating nested state while the cloud request is in flight.
+  save.stats.crystalsEarned += 100;
+  save.dailyMissions.missions[0].progress += 1;
+
+  assert.ok(parseAndValidateSave({ stats: { ...stats } }, JSON.stringify(snapshot)));
+  assert.equal(parseAndValidateSave({ stats: { ...stats } }, JSON.stringify(save)), null);
 });
