@@ -328,11 +328,13 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
   button.dataset.cloudSaveInitialized = 'true';
 
   const googleButton = document.querySelector('#cloud-save-google');
+  const discordButton = document.querySelector('#cloud-save-discord');
   const logoutButton = document.querySelector('#cloud-save-logout');
   const supabase = getSupabaseClient();
   if (!supabase || !TURNSTILE_SITE_KEY) {
     button.disabled = true;
     if (googleButton) googleButton.disabled = true;
+    if (discordButton) discordButton.disabled = true;
     setStatus(
       status,
       'Supabase URL・Anon Keyの環境変数を設定すると利用できます。',
@@ -364,6 +366,17 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
         : (document.documentElement.lang === 'en' ? 'SIGN IN WITH GOOGLE' : 'Googleでログイン');
   };
 
+  const setDiscordButtonLabel = (session) => {
+    if (!discordButton) return;
+    const linked = Boolean(session?.user?.identities?.some((identity) => identity.provider === 'discord'));
+    discordButton.disabled = linked;
+    discordButton.textContent = linked
+      ? (document.documentElement.lang === 'en' ? 'DISCORD ACCOUNT LINKED' : 'Discord連携済み')
+      : session
+        ? (document.documentElement.lang === 'en' ? 'LINK DISCORD ACCOUNT' : 'Discordアカウントと連携')
+        : (document.documentElement.lang === 'en' ? 'SIGN IN WITH DISCORD' : 'Discordでログイン');
+  };
+
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) {
     setStatus(status, '認証状態を確認できませんでした。再読み込みしてください。', 'Could not check the authentication session. Please reload.', true);
@@ -382,6 +395,7 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
   }
 
   setGoogleButtonLabel(activeSession);
+  setDiscordButtonLabel(activeSession);
   if (logoutButton) {
     logoutButton.hidden = !activeSession;
     logoutButton.addEventListener('click', async () => {
@@ -403,6 +417,43 @@ export async function mountCloudSaveAuth({ button, status, captchaContainer, sce
       window.location.reload();
     });
   }
+  if (discordButton) {
+    discordButton.addEventListener('click', async () => {
+      if (discordButton.disabled) return;
+      discordButton.disabled = true;
+      const currentSession = (await supabase.auth.getSession()).data.session;
+      setStatus(
+        status,
+        currentSession
+          ? 'Discordアカウントとの連携を開始しています…'
+          : 'Discordでログインしています…',
+        currentSession
+          ? 'Starting Discord account linking…'
+          : 'Signing in with Discord…',
+      );
+
+      try {
+        const options = { redirectTo: window.location.origin };
+        const result = currentSession
+          ? await supabase.auth.linkIdentity({ provider: 'discord', options })
+          : await supabase.auth.signInWithOAuth({ provider: 'discord', options });
+        if (result.error) throw result.error;
+        if (!result.data?.url) throw new Error('discord-oauth-url-not-returned');
+        window.location.assign(result.data.url);
+      } catch (error) {
+        console.error('Discord authentication failed:', error);
+        discordButton.disabled = false;
+        setDiscordButtonLabel(currentSession);
+        setStatus(
+          status,
+          'Discord認証を開始できませんでした。設定とネットワークを確認してください。',
+          'Could not start Discord authentication. Check the configuration and network.',
+          true,
+        );
+      }
+    });
+  }
+
   if (googleButton) {
     googleButton.addEventListener('click', async () => {
       if (googleButton.disabled) return;
