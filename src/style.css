@@ -847,3 +847,15 @@ footer span { padding: 0 8px; color: #3b82b8; }
   border-color: #8da5b8;
   background: #253849;
 }
+
+
+/* Discord account linking and sign-in */
+.cloud-save-actions .cloud-save-discord-button {
+  border-color: #7776d8;
+  background: linear-gradient(110deg, #292b59, #41458a);
+  color: #eeeeff;
+}
+.cloud-save-actions .cloud-save-discord-button:hover:not(:disabled) {
+  border-color: #aaa9ff;
+  background: linear-gradient(110deg, #383b78, #555bb0);
+}
